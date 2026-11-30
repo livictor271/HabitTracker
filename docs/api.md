@@ -1,35 +1,36 @@
 # API
 
-What the pages send and what the server answers, for HT-1 to HT-4, HT-6 and
+What the pages send and what the server sends back, for HT-1 to HT-4, HT-6 and
 HT-16. We agree on it here before either side starts coding.
 
-Only the routes marked built exist. The others are Victor's proposal until Sofia
-and Ahmed have checked them against their pages. A route that isn't built answers
-404, so use its example as fake data until it is. A pull request that adds a route
-or changes a shape updates this file too.
+A proposed route is Victor's until whoever builds its page has checked it and
+marks it agreed. Until it's built it returns 404 once you're logged in, so use its
+example as fake data.
+A pull request that adds a route or changes a shape updates this file too.
 
-| Story       | Route                                                  | Built |
-| ----------- | ------------------------------------------------------ | ----- |
-| Setup       | `GET /api/health`                                      | yes   |
-| HT-1        | `POST /api/signup`                                     | yes   |
-| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | no    |
-| HT-3, HT-16 | `POST /api/habits`                                     | no    |
-| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | no    |
-| HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | no    |
+| Story       | Route                                                  | Status   |
+| ----------- | ------------------------------------------------------ | -------- |
+| Setup       | `GET /api/health`                                      | built    |
+| HT-1        | `POST /api/signup`                                     | built    |
+| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | built    |
+| HT-3, HT-16 | `POST /api/habits`                                     | built    |
+| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | proposed |
+| HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | proposed |
 
 ## Rules for every route
 
 - JSON in, JSON out. A 204 has no body.
 - Ids are strings called `id`. The ones below are shortened.
 - Signing up or logging in sets a session cookie. The browser sends it back by
-  itself, so pages don't store anything.
+  itself, so pages don't store anything. It lasts until you log out or don't use
+  the app for 30 days.
 - Pages call routes with `api()` from `client/src/api.js`, for example
   `api("GET", "/api/today")`.
 
 ### Errors
 
-Every failed call except `/api/health` answers with the same shape, and `api()`
-throws it as an `Error` with `message`, `status` and `fields`.
+Every failed call except `/api/health` returns the same shape, and `api()` throws
+it as an `Error` with `message`, `status` and `fields`.
 
 ```json
 {
@@ -48,13 +49,17 @@ written for the user, so show them as they are.
 | 401    | Not logged in, or the wrong email or password   |
 | 404    | No such route, or no such habit on this account |
 | 409    | Email already taken, or the Today list is old   |
-| 500    | Our bug                                         |
+| 500    | Our bug, or the database is down                |
+| 502, 0 | The server isn't running                        |
+
+A page that gets a 401 sends the visitor to `/login`. The log in page shows the
+message instead.
 
 ### Days
 
 `days` is a list of numbers from 0 to 6. 0 is Sunday, same as `getDay()` in
 JavaScript. Always numbers, never names. Send them in any order. The server drops
-repeats and answers lowest first. An empty list, or anything that isn't a whole
+repeats and returns lowest first. An empty list, or anything that isn't a whole
 number from 0 to 6, is a 400 with `fields.days`.
 
 ### Dates
@@ -64,14 +69,14 @@ Pages never work out today's date. They show the one the server sent and send
 the same string back.
 
 The server gets it from its own clock and the time zone `api()` sends with every
-request (`Time-Zone: America/New_York`).
+request (`Time-Zone: America/New_York`). A missing or unknown zone counts as UTC.
 
 To print a date or get its weekday, add a time: `new Date(date + "T12:00")`.
 Without it New York gets the day before.
 
 ## Setup
 
-`GET /api/health` answers 200, or 503 with `"disconnected"` when the server can't
+`GET /api/health` returns 200, or 503 with `"disconnected"` when the server can't
 reach the database.
 
 ```json
@@ -92,22 +97,24 @@ reach the database.
 { "user": { "id": "u1", "email": "sam@example.com" } }
 ```
 
-- The email is trimmed and lower cased, here and at log in.
+- The email has to look like sam@example.com, at most 254 characters. It is
+  trimmed and lower cased, here and at log in.
 - The password needs at least 8 characters. Show that under the box from the
   start, not only after an error.
 - 409 with `fields.email` if the email already has an account.
 
 ## HT-2 Log in and out
 
-`POST /api/login` takes the same body as sign up and answers 200 with the same
-`user`. 401 if they don't match, with the same message whichever one is wrong.
+`POST /api/login` takes the same body as sign up and returns 200 with the same
+`user`. 401 if they don't match an account, with the same message whichever one
+is wrong or missing.
 
-`POST /api/logout` has no body and answers 204.
+`POST /api/logout` has no body and returns 204.
 
 `GET /api/me` tells the app who is logged in when it loads. 200 with the same
 `user`, or `{ "user": null }`.
 
-Every route below answers 401 if you aren't logged in, and only ever sees your
+Every route below returns 401 if you aren't logged in, and only ever sees your
 own habits.
 
 ## HT-3 Add a habit, HT-16 Every day
@@ -129,8 +136,9 @@ seven days.
 
 ## HT-4 Today
 
-`GET /api/today` answers 200 with the habits due today, oldest first. `habits`
-is empty if nothing is due.
+`GET /api/today` returns 200 with the habits due today, oldest first. `habits`
+is empty if nothing is due. Load it again when the tab comes back into view, the
+day may have changed.
 
 ```json
 {
@@ -157,13 +165,14 @@ the `date` the page is showing. 200 with that habit.
 
 ## HT-6 Edit a habit
 
-`GET /api/habits` answers 200 with every habit on the account, oldest first.
+`GET /api/habits` returns 200 with every habit on the account, oldest first.
 
 ```json
 { "habits": [{ "id": "h1", "name": "Gym", "days": [1, 3] }] }
 ```
 
-`PUT /api/habits/:id` takes and returns the same as `POST /api/habits`, with a 200. Send both fields. Past check-offs stay as they were.
+`PUT /api/habits/:id` takes the same body as `POST /api/habits` and returns the
+habit with a 200. Send both fields. Past check-offs stay as they were.
 
 ## Questions for Jesse
 

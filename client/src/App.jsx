@@ -7,7 +7,7 @@ import Today from "./pages/Today.jsx";
 export default function App() {
   return (
     <>
-      <header>
+      <header className="site-header">
         <Link to="/">Habit Tracker</Link>
         <nav>
           <NavLink to="/">Today</NavLink>

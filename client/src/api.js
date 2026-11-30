@@ -8,7 +8,7 @@ export async function api(method, path, body) {
       method,
       headers: {
         "Content-Type": "application/json",
-        // The server needs this to know what day it is for the user.
+        // For HT-4, so the server can tell what day it is for the user.
         "Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       body: JSON.stringify(body),
