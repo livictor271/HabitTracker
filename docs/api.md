@@ -12,7 +12,7 @@ or changes a shape updates this file too.
 | ----------- | ------------------------------------------------------ | ----- |
 | Setup       | `GET /api/health`                                      | yes   |
 | HT-1        | `POST /api/signup`                                     | yes   |
-| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | no    |
+| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | yes   |
 | HT-3, HT-16 | `POST /api/habits`                                     | no    |
 | HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | no    |
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | no    |
@@ -22,7 +22,8 @@ or changes a shape updates this file too.
 - JSON in, JSON out. A 204 has no body.
 - Ids are strings called `id`. The ones below are shortened.
 - Signing up or logging in sets a session cookie. The browser sends it back by
-  itself, so pages don't store anything.
+  itself, so pages don't store anything. It lasts until you log out or don't use
+  the app for 30 days.
 - Pages call routes with `api()` from `client/src/api.js`, for example
   `api("GET", "/api/today")`.
 
@@ -100,15 +101,16 @@ reach the database.
 ## HT-2 Log in and out
 
 `POST /api/login` takes the same body as sign up and answers 200 with the same
-`user`. 401 if they don't match, with the same message whichever one is wrong.
+`user`. 401 if they don't match an account, with the same message whichever one
+is wrong or missing.
 
 `POST /api/logout` has no body and answers 204.
 
 `GET /api/me` tells the app who is logged in when it loads. 200 with the same
 `user`, or `{ "user": null }`.
 
-Every route below answers 401 if you aren't logged in, and only ever sees your
-own habits.
+Every route below answers 401 if you aren't logged in, built or not, and only
+ever sees your own habits.
 
 ## HT-3 Add a habit, HT-16 Every day
 

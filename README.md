@@ -6,8 +6,9 @@ the app keeps track of your streak.
 
 React on the front end, Node and Express for the API, MongoDB for the database.
 
-So far the API can make an account (HT-1). The four main pages are routed but
-still empty, so there's nothing to see in the browser yet.
+So far the API can make an account and log you in and out (HT-1 and HT-2). The
+four main pages are routed but still empty, so there's nothing to see in the
+browser yet.
 
 ## Running it
 
