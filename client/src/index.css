@@ -1,0 +1,138 @@
+/* Only what every page shares. A page's own styles go next to it in a CSS
+   module, like pages/Today.module.css. */
+
+:root {
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  --background: light-dark(#fff, #1d2126);
+  --text: light-dark(#1a1d21, #e5e8eb);
+  --muted: light-dark(#565d65, #a4acb4);
+  --line: light-dark(#d9dce0, #383e46);
+  --field: light-dark(#747b83, #7f8791);
+  --accent: light-dark(#135298, #4a94db);
+  --error: light-dark(#a8241c, #f0918a);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+header,
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.25rem 1rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+header a {
+  padding: 0.625rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+header > a {
+  font-weight: 700;
+}
+
+nav a:hover,
+nav .active {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.375rem;
+}
+
+main {
+  padding-top: 1.5rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+label {
+  font-weight: 600;
+}
+
+/* :where() so that any class in a page's own styles wins over these. */
+:where(input, select, button) {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:where(input, select) {
+  width: 100%;
+}
+
+:where([type="checkbox"], [type="radio"]) {
+  width: auto;
+  min-height: 0;
+}
+
+:where(button) {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where([type="submit"]) {
+  background: var(--accent);
+  color: var(--background);
+}
+
+:where(button, input, select):disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.hint {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--error);
+}
