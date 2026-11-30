@@ -2,6 +2,7 @@ import path from "node:path";
 import express from "express";
 import session from "express-session";
 import { errorHandler, notFound } from "./errors.js";
+import { requireLogin } from "./requireLogin.js";
 import auth from "./routes/auth.js";
 import health from "./routes/health.js";
 
@@ -26,6 +27,8 @@ export function createApp({ sessionSecret, sessionStore }) {
       store: sessionStore,
       resave: false,
       saveUninitialized: false,
+      // Every visit starts the 30 days over.
+      rolling: true,
       cookie: {
         httpOnly: true,
         sameSite: "lax",
@@ -37,6 +40,7 @@ export function createApp({ sessionSecret, sessionStore }) {
 
   // New routes go here, above the 404.
   app.use("/api", auth);
+  app.use(["/api/habits", "/api/today"], requireLogin);
   app.use("/api", notFound);
 
   // In development Vite serves the pages.
