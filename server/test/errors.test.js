@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import express from "express";
 import { errorHandler } from "../src/errors.js";
+import { listen } from "./helpers.js";
 
 async function respondTo(err) {
   const app = express();
@@ -10,10 +11,9 @@ async function respondTo(err) {
   });
   app.use(errorHandler);
 
-  const server = app.listen(0);
-  await new Promise((resolve) => server.once("listening", resolve));
+  const server = await listen(app);
   try {
-    const res = await fetch(`http://localhost:${server.address().port}`);
+    const res = await fetch(server.url);
     return { status: res.status, body: await res.json() };
   } finally {
     server.close();
