@@ -13,7 +13,7 @@ or changes a shape updates this file too.
 | Setup       | `GET /api/health`                                      | yes   |
 | HT-1        | `POST /api/signup`                                     | yes   |
 | HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | yes   |
-| HT-3, HT-16 | `POST /api/habits`                                     | no    |
+| HT-3, HT-16 | `POST /api/habits`                                     | yes   |
 | HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | no    |
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | no    |
 
