@@ -4,6 +4,7 @@ import session from "express-session";
 import { errorHandler, notFound } from "./errors.js";
 import { requireLogin } from "./requireLogin.js";
 import auth from "./routes/auth.js";
+import habits from "./routes/habits.js";
 import health from "./routes/health.js";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -41,6 +42,7 @@ export function createApp({ sessionSecret, sessionStore }) {
   // New routes go here, above the 404.
   app.use("/api", auth);
   app.use(["/api/habits", "/api/today"], requireLogin);
+  app.use("/api/habits", habits);
   app.use("/api", notFound);
 
   // In development Vite serves the pages.
