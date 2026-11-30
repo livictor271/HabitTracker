@@ -1,0 +1,51 @@
+import path from "node:path";
+import express from "express";
+import session from "express-session";
+import { errorHandler, notFound } from "./errors.js";
+import health from "./routes/health.js";
+
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+const clientBuild = path.join(import.meta.dirname, "../../client/dist");
+
+export function createApp({ sessionSecret, sessionStore }) {
+  const app = express();
+
+  // Hosts put one proxy in front of the app. Without this, "auto" below can't
+  // tell that the visitor is on HTTPS.
+  app.set("trust proxy", 1);
+
+  // Before the session, so it still answers when the database doesn't.
+  app.use("/api/health", health);
+
+  app.use(
+    "/api",
+    express.json(),
+    session({
+      secret: sessionSecret,
+      store: sessionStore,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: "auto",
+        maxAge: THIRTY_DAYS,
+      },
+    }),
+  );
+
+  // New routes go here, above the 404.
+  app.use("/api", notFound);
+
+  // In development Vite serves the pages.
+  if (process.env.NODE_ENV === "production") {
+    app.use(express.static(clientBuild));
+    app.get("/{*path}", (req, res) => {
+      res.sendFile("index.html", { root: clientBuild });
+    });
+  }
+
+  app.use(errorHandler);
+
+  return app;
+}
