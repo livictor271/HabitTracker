@@ -47,7 +47,12 @@ export async function connectTestDatabase() {
   }
 }
 
+// Collection by collection, because most Atlas users can't drop a database.
 export async function dropTestDatabase() {
-  await mongoose.connection.dropDatabase();
-  await mongoose.disconnect();
+  try {
+    const collections = await mongoose.connection.db.collections();
+    await Promise.all(collections.map((collection) => collection.drop()));
+  } finally {
+    await mongoose.disconnect();
+  }
 }
