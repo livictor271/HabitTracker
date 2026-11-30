@@ -51,6 +51,9 @@ export async function connectTestDatabase() {
 // can't drop a database.
 export async function dropTestDatabase() {
   try {
+    // Mongoose may still be creating them in the background.
+    const models = Object.values(mongoose.models);
+    await Promise.allSettled(models.map((model) => model.init()));
     const collections = await mongoose.connection.db.collections();
     await Promise.all(collections.map((collection) => collection.drop()));
   } finally {

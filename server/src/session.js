@@ -7,7 +7,13 @@ export const SESSION_COOKIE = "habit-tracker";
 export async function startSession(req, user) {
   await promisify(req.session.regenerate).call(req.session);
   req.session.userId = user.id;
-  await promisify(req.session.save).call(req.session);
+  try {
+    await promisify(req.session.save).call(req.session);
+  } catch (err) {
+    // Or express-session tries again by itself and logs them in after all.
+    req.session = null;
+    throw err;
+  }
 }
 
 export async function endSession(req, res) {

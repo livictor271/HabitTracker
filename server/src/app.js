@@ -28,7 +28,8 @@ export function createApp({ sessionSecret, sessionStore }) {
 
   app.use(
     "/api",
-    express.json(),
+    // A tiny compressed body can take megabytes to unpack, and we never send one.
+    express.json({ inflate: false }),
     session({
       name: SESSION_COOKIE,
       secret: sessionSecret,
@@ -46,9 +47,9 @@ export function createApp({ sessionSecret, sessionStore }) {
     }),
   );
 
-  // New routes go here, above the 404.
   app.use("/api", auth);
   app.use(["/api/habits", "/api/today"], requireLogin);
+  // New routes go here, below the log in check and above the 404.
   app.use("/api/habits", habits);
   app.use("/api", notFound);
 

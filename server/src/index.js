@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { createApp } from "./app.js";
 
 const { MONGODB_URI, SESSION_SECRET, PORT = 3000 } = process.env;
-const ONE_DAY = 24 * 60 * 60;
+const ONE_HOUR = 60 * 60;
 
 if (!MONGODB_URI || !SESSION_SECRET) {
   console.error(
@@ -23,7 +23,7 @@ try {
   // touchAfter saves a write on every request.
   sessionStore = MongoStore.create({
     client: mongoose.connection.getClient(),
-    touchAfter: ONE_DAY,
+    touchAfter: ONE_HOUR,
   });
   await sessionStore.collectionP;
 } catch (err) {

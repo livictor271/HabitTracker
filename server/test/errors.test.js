@@ -42,7 +42,7 @@ test("an error with a 4xx status keeps its message", async () => {
 });
 
 test("a message that isn't for visitors stays on the server", async () => {
-  mock.method(console, "error", () => {});
+  const log = mock.method(console, "error", () => {});
   const err = Object.assign(new Error("no such file /srv/app/index.html"), {
     status: 404,
     expose: false,
@@ -52,5 +52,20 @@ test("a message that isn't for visitors stays on the server", async () => {
     status: 404,
     body: { error: "Something went wrong on our end." },
   });
-  mock.restoreAll();
+  assert.equal(log.mock.calls[0].arguments[0], err);
+  log.mock.restore();
+});
+
+test("a MongoDB error is logged without the document in its message", async () => {
+  const log = mock.method(console, "error", () => {});
+  const err = Object.assign(new Error("not authorized { passwordHash: ... }"), {
+    name: "MongoServerError",
+    codeName: "Unauthorized",
+  });
+
+  assert.equal((await respondTo(err)).status, 500);
+  assert.deepEqual(log.mock.calls[0].arguments, [
+    "MongoServerError: Unauthorized",
+  ]);
+  log.mock.restore();
 });

@@ -4,7 +4,8 @@ What the pages send and what the server sends back, for HT-1 to HT-4, HT-6 and
 HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's until whoever builds its page has checked it and
-marks it agreed. Until it's built it returns 404, so use its example as fake data.
+marks it agreed. Until it's built it returns 404 once you're logged in, so use its
+example as fake data.
 A pull request that adds a route or changes a shape updates this file too.
 
 | Story       | Route                                                  | Status   |
@@ -48,7 +49,7 @@ written for the user, so show them as they are.
 | 401    | Not logged in, or the wrong email or password   |
 | 404    | No such route, or no such habit on this account |
 | 409    | Email already taken, or the Today list is old   |
-| 500    | Our bug                                         |
+| 500    | Our bug, or the database is down                |
 | 502, 0 | The server isn't running                        |
 
 A page that gets a 401 sends the visitor to `/login`. The log in page shows the
@@ -113,8 +114,8 @@ is wrong or missing.
 `GET /api/me` tells the app who is logged in when it loads. 200 with the same
 `user`, or `{ "user": null }`.
 
-Every route below returns 401 if you aren't logged in, built or not, and only
-ever sees your own habits.
+Every route below returns 401 if you aren't logged in, and only ever sees your
+own habits.
 
 ## HT-3 Add a habit, HT-16 Every day
 

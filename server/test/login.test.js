@@ -5,6 +5,7 @@ import {
   before,
   beforeEach,
   describe,
+  mock,
   test,
 } from "node:test";
 import MongoStore from "connect-mongo";
@@ -48,7 +49,11 @@ describe("logging in and out", { skip }, () => {
     server = await listen(createApp({ sessionSecret: "test", sessionStore }));
   });
 
-  afterEach(() => server.close());
+  afterEach(() => {
+    server.close();
+    mock.restoreAll();
+    mock.timers.reset();
+  });
 
   after(dropTestDatabase);
 
@@ -143,12 +148,13 @@ describe("logging in and out", { skip }, () => {
   });
 
   test("me is the logged in user, or null", async () => {
-    const stranger = await visitor(server.url)("GET", "/api/me");
-    const member = await (await loggedIn())("GET", "/api/me");
+    const stranger = visitor(server.url);
+    const member = await loggedIn();
+    const nobody = await stranger("GET", "/api/me");
 
-    assert.deepEqual(stranger.body, { user: null });
-    assert.equal(stranger.setCookie, null);
-    assert.deepEqual(member.body, { user });
+    assert.deepEqual(nobody.body, { user: null });
+    assert.equal(nobody.setCookie, null);
+    assert.deepEqual((await member("GET", "/api/me")).body, { user });
   });
 
   test("me is null when the account is gone", async () => {
@@ -158,10 +164,38 @@ describe("logging in and out", { skip }, () => {
     assert.deepEqual((await call("GET", "/api/me")).body, { user: null });
   });
 
-  test("using the app keeps you logged in", async () => {
+  test("using the app starts the 30 days over", async () => {
+    const day = 24 * 60 * 60 * 1000;
     const call = await loggedIn();
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + 20 * day });
+    const { setCookie } = await call("GET", "/api/me");
+    const [, expires] = setCookie.match(/Expires=([^;]+)/);
 
-    assert.match((await call("GET", "/api/me")).setCookie, /Expires=/);
+    assert.equal(Math.round((new Date(expires) - Date.now()) / day), 30);
+  });
+
+  test("logs in to the account made at sign up", async () => {
+    const alex = {
+      email: " Alex@Example.com",
+      password: "Correct Horse ".repeat(6),
+    };
+    const { body } = await visitor(server.url)("POST", "/api/signup", alex);
+    const call = visitor(server.url);
+    const res = await call("POST", "/api/login", alex);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, body);
+    assert.deepEqual((await call("GET", "/api/me")).body, body);
+  });
+
+  test("log out answers 500 when the session can't be deleted", async () => {
+    const call = await loggedIn();
+    mock.method(console, "error", () => {});
+    mock.method(sessionStore, "destroy", (id, done) => {
+      done(new Error("store is down"));
+    });
+
+    assert.equal((await call("POST", "/api/logout")).status, 500);
   });
 
   test("log out ends the session, even for a copy of its cookie", async () => {
@@ -170,8 +204,11 @@ describe("logging in and out", { skip }, () => {
     const res = await call("POST", "/api/logout");
 
     assert.equal(res.status, 204);
-    assert.match(res.setCookie, /^habit-tracker=;.*Expires=Thu, 01 Jan 1970/);
-    assert.match(cookie, /^habit-tracker=/);
+    assert.match(cookie, /^habit-tracker=./);
+    assert.equal(
+      res.setCookie,
+      "habit-tracker=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+    );
     const copy = await fetch(`${server.url}/api/me`, {
       headers: { Cookie: cookie },
     });
@@ -198,16 +235,18 @@ describe("logging in and out", { skip }, () => {
     ["PUT", "/api/habits/h1"],
     ["PUT", "/api/habits/h1/checkins/2026-11-30"],
     ["GET", "/api/today"],
+    // Express ignores capitals and a trailing slash, so the guard has to as well.
     ["GET", "/API/Habits/"],
   ];
   for (const [method, path] of guarded) {
     test(`${method} ${path} needs you to be logged in`, async () => {
-      const stranger = await visitor(server.url)(method, path);
-      const member = await (await loggedIn())(method, path);
+      const stranger = visitor(server.url);
+      const member = await loggedIn();
+      const refused = await stranger(method, path);
 
-      assert.equal(stranger.status, 401);
-      assert.deepEqual(stranger.body, { error: "Log in first." });
-      assert.notEqual(member.status, 401);
+      assert.equal(refused.status, 401);
+      assert.deepEqual(refused.body, { error: "Log in first." });
+      assert.notEqual((await member(method, path)).status, 401);
     });
   }
 
