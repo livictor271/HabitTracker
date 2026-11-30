@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.js";
-import { listen } from "./helpers.js";
+import { connectTestDatabase, dropTestDatabase, listen } from "./helpers.js";
 
 let server;
 
@@ -11,11 +11,20 @@ before(async () => {
 
 after(() => server.close());
 
-test("health reports 503 while the database is disconnected", async () => {
+async function health() {
   const res = await fetch(`${server.url}/api/health`);
+  return [res.status, (await res.json()).database];
+}
 
-  assert.equal(res.status, 503);
-  assert.deepEqual(await res.json(), { database: "disconnected" });
+test("health says whether the database is there", async (t) => {
+  assert.deepEqual(await health(), [503, "disconnected"]);
+
+  const { skip } = await connectTestDatabase();
+  if (skip) return t.skip(skip);
+  assert.deepEqual(await health(), [200, "connected"]);
+
+  await dropTestDatabase();
+  assert.deepEqual(await health(), [503, "disconnected"]);
 });
 
 test("an unknown API route is a JSON 404", async () => {
@@ -25,6 +34,23 @@ test("an unknown API route is a JSON 404", async () => {
   assert.deepEqual(await res.json(), {
     error: "No route for GET /api/nope?x=1",
   });
+});
+
+test("an unknown API route is a JSON 404 when pages are served too", async (t) => {
+  process.env.NODE_ENV = "production";
+  t.after(() => delete process.env.NODE_ENV);
+  const hosted = await listen(createApp({ sessionSecret: "test" }));
+  t.after(() => hosted.close());
+  const res = await fetch(`${hosted.url}/api/nope`);
+
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: "No route for GET /api/nope" });
+});
+
+test("browsers are told not to keep replies", async () => {
+  const res = await fetch(`${server.url}/api/nope`);
+
+  assert.equal(res.headers.get("cache-control"), "no-store");
 });
 
 test("a body that isn't JSON is a 400 with a message", async () => {

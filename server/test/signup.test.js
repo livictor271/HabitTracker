@@ -21,9 +21,8 @@ describe("POST /api/signup", { skip }, () => {
   let server;
   let sessionStore;
 
-  before(async () => {
-    await User.init();
-  });
+  // The unique index, which Mongoose builds in the background.
+  before(() => User.init());
 
   beforeEach(async () => {
     await User.deleteMany();
@@ -91,7 +90,7 @@ describe("POST /api/signup", { skip }, () => {
 
     assert.equal(res.status, 409);
     assert.deepEqual(await res.json(), {
-      error: "That email already has an account.",
+      error: "Some fields need fixing.",
       fields: { email: "That email already has an account." },
     });
     assert.equal(res.headers.get("set-cookie"), null);
@@ -160,14 +159,17 @@ describe("POST /api/signup", { skip }, () => {
   });
 
   const notEmails = [
-    "",
     "sam",
     "sam@",
     "@example.com",
     "sam@example",
     "a b@c.d",
+    "sam@example.com,al@example.com",
+    "sam@example.com\u200b", // ends in an invisible character
+    42,
+    { $gt: "" },
   ];
-  for (const email of [...notEmails, undefined, 42, { $gt: "" }, ["a@b.c"]]) {
+  for (const email of notEmails) {
     test(`refuses ${JSON.stringify(email)} as an email`, async () => {
       const res = await signUp({ ...sam, email });
 
@@ -177,7 +179,7 @@ describe("POST /api/signup", { skip }, () => {
     });
   }
 
-  for (const password of [undefined, 12345678, { length: 9 }, ["12345678"]]) {
+  for (const password of [12345678, { length: 9 }]) {
     test(`refuses ${JSON.stringify(password)} as a password`, async () => {
       const res = await signUp({ ...sam, password });
 

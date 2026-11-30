@@ -2,10 +2,10 @@ import path from "node:path";
 import express from "express";
 import session from "express-session";
 import { errorHandler, notFound } from "./errors.js";
-import { requireLogin } from "./requireLogin.js";
 import auth from "./routes/auth.js";
 import habits from "./routes/habits.js";
 import health from "./routes/health.js";
+import { requireLogin, SESSION_COOKIE } from "./session.js";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 const clientBuild = path.join(import.meta.dirname, "../../client/dist");
@@ -17,6 +17,12 @@ export function createApp({ sessionSecret, sessionStore }) {
   // tell that the visitor is on HTTPS.
   app.set("trust proxy", 1);
 
+  // Replies are personal and change often, so browsers shouldn't keep them.
+  app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+
   // Before the session, so it still answers when the database doesn't.
   app.use("/api/health", health);
 
@@ -24,6 +30,7 @@ export function createApp({ sessionSecret, sessionStore }) {
     "/api",
     express.json(),
     session({
+      name: SESSION_COOKIE,
       secret: sessionSecret,
       store: sessionStore,
       resave: false,

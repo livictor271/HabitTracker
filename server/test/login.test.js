@@ -7,7 +7,8 @@ import {
   describe,
   test,
 } from "node:test";
-import session from "express-session";
+import MongoStore from "connect-mongo";
+import mongoose from "mongoose";
 import { createApp } from "../src/app.js";
 import User from "../src/models/User.js";
 import { hashPassword } from "../src/password.js";
@@ -24,18 +25,26 @@ describe("logging in and out", { skip }, () => {
   const sam = { email: "sam@example.com", password: "correct horse" };
   let passwordHash;
   let server;
+  let sessionStore;
   let user;
 
   before(async () => {
     await User.init();
     passwordHash = await hashPassword(sam.password);
+    // The store the app really uses. It needs telling which database, or it would
+    // use the one in MONGODB_URI.
+    sessionStore = MongoStore.create({
+      client: mongoose.connection.getClient(),
+      dbName: mongoose.connection.name,
+      touchAfter: 60,
+    });
+    await sessionStore.collectionP;
   });
 
   beforeEach(async () => {
     await User.deleteMany();
     const created = await User.create({ email: sam.email, passwordHash });
     user = { id: created.id, email: sam.email };
-    const sessionStore = new session.MemoryStore();
     server = await listen(createApp({ sessionSecret: "test", sessionStore }));
   });
 
@@ -56,6 +65,20 @@ describe("logging in and out", { skip }, () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, { user });
     assert.match(res.setCookie, /HttpOnly; SameSite=Lax/);
+  });
+
+  test("the cookie is Secure when the visitor is on HTTPS", async () => {
+    const logIn = (headers) =>
+      fetch(`${server.url}/api/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(sam),
+      });
+    const https = await logIn({ "X-Forwarded-Proto": "https" });
+    const http = await logIn();
+
+    assert.match(https.headers.get("set-cookie"), /; Secure/);
+    assert.doesNotMatch(http.headers.get("set-cookie"), /; Secure/);
   });
 
   test("the email can be typed with capitals and spaces", async () => {
@@ -147,7 +170,8 @@ describe("logging in and out", { skip }, () => {
     const res = await call("POST", "/api/logout");
 
     assert.equal(res.status, 204);
-    assert.match(res.setCookie, /Expires=Thu, 01 Jan 1970/);
+    assert.match(res.setCookie, /^habit-tracker=;.*Expires=Thu, 01 Jan 1970/);
+    assert.match(cookie, /^habit-tracker=/);
     const copy = await fetch(`${server.url}/api/me`, {
       headers: { Cookie: cookie },
     });

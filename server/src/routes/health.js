@@ -5,7 +5,10 @@ const router = Router();
 
 router.get("/", async (req, res) => {
   try {
-    await mongoose.connection.db.admin().ping();
+    await mongoose.connection.db.command(
+      { ping: 1 },
+      { signal: AbortSignal.timeout(2000) },
+    );
     res.json({ database: "connected" });
   } catch {
     res.status(503).json({ database: "disconnected" });

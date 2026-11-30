@@ -4,7 +4,8 @@ import { promisify } from "node:util";
 const derive = promisify(scrypt);
 
 const KEY_BYTES = 32;
-// From OWASP's password storage cheat sheet. Takes about 16 MB per hash.
+// From OWASP's password storage cheat sheet. Takes about 16 MB per hash. Not
+// stored with the hash, so changing it locks out every account made before.
 const COST = { N: 16384, r: 8, p: 5 };
 
 // The salt is stored with the hash, as "salt:hash" in hex.

@@ -32,8 +32,8 @@ export function visitor(url) {
   };
 }
 
-// Connects to a database of its own, so a test run never sees real data. Pass
-// the result to describe() to skip the tests when MongoDB isn't there.
+// Connects to a database of its own, so a test run never sees real data. Its
+// skip is for describe(), to leave the tests out when MongoDB isn't there.
 export async function connectTestDatabase() {
   const uri = process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017";
   try {
@@ -47,7 +47,8 @@ export async function connectTestDatabase() {
   }
 }
 
-// Collection by collection, because most Atlas users can't drop a database.
+// Collection by collection, because Atlas's "Read and write to any database" role
+// can't drop a database.
 export async function dropTestDatabase() {
   try {
     const collections = await mongoose.connection.db.collections();

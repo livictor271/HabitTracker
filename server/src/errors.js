@@ -4,7 +4,6 @@ export function notFound(req, res) {
     .json({ error: `No route for ${req.method} ${req.originalUrl}` });
 }
 
-// Express only treats this as an error handler if it takes four arguments.
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
