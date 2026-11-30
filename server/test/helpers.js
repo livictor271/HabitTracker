@@ -10,6 +10,28 @@ export async function listen(app) {
   };
 }
 
+// Calls the API like one browser would, keeping its cookie between calls.
+export function visitor(url) {
+  let cookie = "";
+
+  return async function call(method, path, body) {
+    const res = await fetch(url + path, {
+      method,
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) [cookie] = setCookie.split(";");
+
+    return {
+      status: res.status,
+      body: await res.json().catch(() => null),
+      setCookie,
+      cookie,
+    };
+  };
+}
+
 // Connects to a database of its own, so a test run never sees real data. Pass
 // the result to describe() to skip the tests when MongoDB isn't there.
 export async function connectTestDatabase() {
