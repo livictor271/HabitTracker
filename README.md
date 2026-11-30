@@ -6,9 +6,8 @@ the app keeps track of your streak.
 
 React on the front end, Node and Express for the API, MongoDB for the database.
 
-Right now the repo only has the base we all build on. The server runs, connects
-to MongoDB and has sessions set up, and the four main pages are routed but empty.
-You can't sign up, add a habit, or check anything off yet.
+So far the API can make an account (HT-1). The four main pages are routed but
+still empty, so there's nothing to see in the browser yet.
 
 ## Running it
 
@@ -36,7 +35,7 @@ message, the pages still load, and calls to the API fail until it's running.
 | Command          | What it does                                                 |
 | ---------------- | ------------------------------------------------------------ |
 | `npm run dev`    | API on 3000 and pages on 5173, both restart when you save    |
-| `npm test`       | Server tests, no database needed                             |
+| `npm test`       | Server tests, some are skipped if MongoDB isn't running      |
 | `npm run lint`   | ESLint and a formatting check                                |
 | `npm run format` | Fix the formatting with Prettier                             |
 | `npm run build`  | Build the pages into `client/dist`                           |
@@ -51,7 +50,7 @@ message, the pages still load, and calls to the API fail until it's running.
   variables at the top.
 - `server/src/app.js` puts the Express app together, and `server/src/index.js`
   connects to the database and starts it.
-- `server/src/routes` has the API routes.
+- `server/src/routes` has the API routes and `server/src/models` what we store.
 - `docs/api.md` says what each route takes and returns.
 
 ## Who does what
