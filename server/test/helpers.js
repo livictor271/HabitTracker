@@ -1,0 +1,31 @@
+import { once } from "node:events";
+import mongoose from "mongoose";
+
+export async function listen(app) {
+  const server = app.listen(0);
+  await once(server, "listening");
+  return {
+    url: `http://localhost:${server.address().port}`,
+    close: () => server.close(),
+  };
+}
+
+// Connects to a database of its own, so a test run never sees real data. Pass
+// the result to describe() to skip the tests when MongoDB isn't there.
+export async function connectTestDatabase() {
+  const uri = process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017";
+  try {
+    await mongoose.connect(uri, {
+      dbName: `habit-tracker-test-${process.pid}`,
+      serverSelectionTimeoutMS: 2000,
+    });
+    return { skip: false };
+  } catch (err) {
+    return { skip: `no database (${err.message})` };
+  }
+}
+
+export async function dropTestDatabase() {
+  await mongoose.connection.dropDatabase();
+  await mongoose.disconnect();
+}

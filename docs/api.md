@@ -3,15 +3,15 @@
 What the pages send and what the server answers, for HT-1 to HT-4, HT-6 and
 HT-16. We agree on it here before either side starts coding.
 
-**Only `GET /api/health` exists so far.** The other routes are Victor's proposal
-until Sofia and Ahmed have checked them against their pages. A route that isn't
-built answers 404, so use its example as fake data until it is. A pull request
-that adds a route or changes a shape updates this file too.
+Only the routes marked built exist. The others are Victor's proposal until Sofia
+and Ahmed have checked them against their pages. A route that isn't built answers
+404, so use its example as fake data until it is. A pull request that adds a route
+or changes a shape updates this file too.
 
 | Story       | Route                                                  | Built |
 | ----------- | ------------------------------------------------------ | ----- |
 | Setup       | `GET /api/health`                                      | yes   |
-| HT-1        | `POST /api/signup`                                     | no    |
+| HT-1        | `POST /api/signup`                                     | yes   |
 | HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | no    |
 | HT-3, HT-16 | `POST /api/habits`                                     | no    |
 | HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | no    |
@@ -28,8 +28,8 @@ that adds a route or changes a shape updates this file too.
 
 ### Errors
 
-Every failed call answers with the same shape, and `api()` throws it as an
-`Error` with `message`, `status` and `fields`.
+Every failed call except `/api/health` answers with the same shape, and `api()`
+throws it as an `Error` with `message`, `status` and `fields`.
 
 ```json
 {
@@ -39,8 +39,8 @@ Every failed call answers with the same shape, and `api()` throws it as an
 ```
 
 `error` is always there. `fields` is there when the problem belongs to an input,
-under the same name as in the request. Both are written for the user, so show
-them as they are.
+under the same name as in the request. The messages from the routes below are
+written for the user, so show them as they are.
 
 | Status | Meaning                                         |
 | ------ | ----------------------------------------------- |
@@ -53,8 +53,9 @@ them as they are.
 ### Days
 
 `days` is a list of numbers from 0 to 6. 0 is Sunday, same as `getDay()` in
-JavaScript. Always numbers, never names. At least one, no repeats, lowest first.
-Every day is `[0, 1, 2, 3, 4, 5, 6]`.
+JavaScript. Always numbers, never names. Send them in any order. The server drops
+repeats and answers lowest first. An empty list, or anything that isn't a whole
+number from 0 to 6, is a 400 with `fields.days`.
 
 ### Dates
 
@@ -63,11 +64,10 @@ Pages never work out today's date. They show the one the server sent and send
 the same string back.
 
 The server gets it from its own clock and the time zone `api()` sends with every
-request (`Time-Zone: America/New_York`). That way a late check-off counts for
-the right day, and changing the clock on a phone doesn't earn a streak.
+request (`Time-Zone: America/New_York`).
 
-To print a date, add a time: `new Date(`${date}T12:00`)`. Without it New York
-shows the day before.
+To print a date or get its weekday, add a time: `new Date(date + "T12:00")`.
+Without it New York gets the day before.
 
 ## Setup
 
@@ -152,26 +152,30 @@ the `date` the page is showing. 200 with that habit.
 ```
 
 - Sending it twice is fine, so a double tap does no harm.
-- 409 if that date isn't today any more or the habit isn't due. Load the list
-  again and don't resend the tap.
+- 409 unless that date is today and the habit is due. Load the list again and
+  don't resend the tap.
 
 ## HT-6 Edit a habit
 
-`GET /api/habits` answers 200 with every habit on the account.
+`GET /api/habits` answers 200 with every habit on the account, oldest first.
 
 ```json
 { "habits": [{ "id": "h1", "name": "Gym", "days": [1, 3] }] }
 ```
 
-`PUT /api/habits/:id` takes the same body as adding one and answers 200 with the
-same shape. Send both fields. New days count from today on, and past check-offs
-stay as they were.
+`PUT /api/habits/:id` takes and returns the same as `POST /api/habits`, with a 200. Send both fields. Past check-offs stay as they were.
 
 ## Questions for Jesse
 
 The routes follow the assumption until these are answered.
 
-1. When does a day end? Assumed midnight where the user is, so 12:30 AM counts
-   for the new day.
-2. Can you check off a day that has passed? Assumed no.
-3. What is the password rule? Assumed at least 8 characters and nothing else.
+1. When does a day end? Assumed midnight where the user is. At 12:30 AM Tuesday
+   an every day habit counts for Tuesday, and a Monday habit can't be checked off
+   any more.
+2. Can you check off a day that has passed, or one the habit isn't due? Assumed
+   no to both.
+3. What happens when you travel? Assumed the day follows the time zone of the
+   device you're on.
+4. When you edit a habit's days, when do the new ones start? Assumed today.
+5. Can HT-4 be accepted without the streak? Assumed yes, it comes with HT-5.
+6. What is the password rule? Assumed at least 8 characters and nothing else.
