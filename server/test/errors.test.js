@@ -40,3 +40,17 @@ test("an error with a 4xx status keeps its message", async () => {
     body: { error: "Too large" },
   });
 });
+
+test("a message that isn't for visitors stays on the server", async () => {
+  mock.method(console, "error", () => {});
+  const err = Object.assign(new Error("no such file /srv/app/index.html"), {
+    status: 404,
+    expose: false,
+  });
+
+  assert.deepEqual(await respondTo(err), {
+    status: 404,
+    body: { error: "Something went wrong on our end." },
+  });
+  mock.restoreAll();
+});

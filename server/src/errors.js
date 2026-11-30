@@ -9,9 +9,11 @@ export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
   const status = err.status ?? 500;
-  if (status >= 500) console.error(err);
+  // Express marks messages that aren't for visitors, like one with a file path.
+  const show = err.expose ?? status < 500;
+  if (!show) console.error(err);
 
   res.status(status).json({
-    error: status < 500 ? err.message : "Something went wrong on our end.",
+    error: show ? err.message : "Something went wrong on our end.",
   });
 }
