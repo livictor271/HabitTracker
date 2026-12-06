@@ -29,7 +29,8 @@
 }
 
 .hint,
-.error {
+.error,
+.success {
   margin: 0;
 }
 
@@ -39,6 +40,11 @@
 
 .error {
   color: #a8241c;
+}
+
+.success {
+  overflow-wrap: anywhere;
+  color: #17652f;
 }
 
 .button {
