@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import styles from "./Form.module.css";
+import { useFocusInvalid, useStillHere } from "./formHooks.js";
 
 export default function SignUp() {
   const navigate = useNavigate();
@@ -9,6 +10,8 @@ export default function SignUp() {
   const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const formRef = useFocusInvalid(error);
+  const stillHere = useStillHere();
 
   const fields = error?.fields ?? {};
   const formError =
@@ -20,7 +23,7 @@ export default function SignUp() {
     setError(null);
     try {
       await api("POST", "/api/signup", { email, password });
-      navigate("/");
+      if (stillHere.current) navigate("/");
     } catch (err) {
       setError(err);
       setSending(false);
@@ -31,7 +34,12 @@ export default function SignUp() {
     <>
       <h1>Sign up</h1>
       {/* noValidate so the server's messages are the ones people see. */}
-      <form className={styles.form} noValidate onSubmit={handleSubmit}>
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={handleSubmit}
+        ref={formRef}
+      >
         <div className={styles.field}>
           <label htmlFor="email">Email</label>
           <input
