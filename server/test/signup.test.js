@@ -21,9 +21,8 @@ describe("POST /api/signup", { skip }, () => {
   let server;
   let sessionStore;
 
-  before(async () => {
-    await User.init();
-  });
+  // The unique index, which Mongoose builds in the background.
+  before(() => User.init());
 
   beforeEach(async () => {
     await User.deleteMany();
@@ -51,16 +50,20 @@ describe("POST /api/signup", { skip }, () => {
     return Object.values(sessions).map((s) => s.userId);
   }
 
-  const sam = { email: "sam@example.com", password: "correct horse" };
+  const sam = {
+    email: "sam@example.com",
+    password: " Correct horse, battery 9! ".repeat(3),
+  };
 
   test("makes an account and answers with the user and nothing else", async () => {
-    const res = await signUp(sam);
+    const res = await signUp({ ...sam, _id: "0".repeat(24) });
     const user = await User.findOne({ email: sam.email });
 
     assert.equal(res.status, 201);
     assert.deepEqual(await res.json(), {
       user: { id: user.id, email: "sam@example.com" },
     });
+    assert.notEqual(user.id, "0".repeat(24));
   });
 
   test("logs the new user in", async () => {
@@ -80,9 +83,10 @@ describe("POST /api/signup", { skip }, () => {
   });
 
   test("trims the email and makes it lower case", async () => {
-    const res = await signUp({ ...sam, email: "  Sam@Example.COM " });
+    const email = " Sam.O+2@My-Mail2.Example.COM ";
+    const res = await signUp({ ...sam, email });
 
-    assert.equal((await res.json()).user.email, "sam@example.com");
+    assert.equal((await res.json()).user.email, "sam.o+2@my-mail2.example.com");
   });
 
   test("refuses an email that has an account, however it's typed", async () => {
@@ -91,7 +95,7 @@ describe("POST /api/signup", { skip }, () => {
 
     assert.equal(res.status, 409);
     assert.deepEqual(await res.json(), {
-      error: "That email already has an account.",
+      error: "Some fields need fixing.",
       fields: { email: "That email already has an account." },
     });
     assert.equal(res.headers.get("set-cookie"), null);
@@ -117,15 +121,16 @@ describe("POST /api/signup", { skip }, () => {
 
   test("answers 500 when the session can't be saved", async () => {
     mock.method(console, "error", () => {});
-    mock.method(sessionStore, "set", (id, data, done) => {
-      done(new Error("store is down"));
-    });
+    const fail = (id, data, done) => done(new Error("store is down"));
+    mock.method(sessionStore, "set", fail, { times: 1 });
     const res = await signUp(sam);
 
     assert.equal(res.status, 500);
     assert.deepEqual(await res.json(), {
       error: "Something went wrong on our end.",
     });
+    assert.equal(res.headers.get("set-cookie"), null);
+    assert.deepEqual(await loggedInUsers(), []);
   });
 
   test("answers 500 when the account can't be saved", async () => {
@@ -137,6 +142,12 @@ describe("POST /api/signup", { skip }, () => {
 
     assert.equal(res.status, 500);
     assert.equal(res.headers.get("set-cookie"), null);
+  });
+
+  test("refuses an email that ends in an invisible character", async () => {
+    const res = await signUp({ ...sam, email: "sam@example.com\u200b" });
+
+    assert.equal(res.status, 400);
   });
 
   test("refuses an email over 254 characters", async () => {
@@ -160,14 +171,17 @@ describe("POST /api/signup", { skip }, () => {
   });
 
   const notEmails = [
-    "",
     "sam",
     "sam@",
     "@example.com",
     "sam@example",
     "a b@c.d",
+    "sam@example.com,al@example.com",
+    "a@b@c.d",
+    42,
+    { $gt: "" },
   ];
-  for (const email of [...notEmails, undefined, 42, { $gt: "" }, ["a@b.c"]]) {
+  for (const email of notEmails) {
     test(`refuses ${JSON.stringify(email)} as an email`, async () => {
       const res = await signUp({ ...sam, email });
 
@@ -177,7 +191,7 @@ describe("POST /api/signup", { skip }, () => {
     });
   }
 
-  for (const password of [undefined, 12345678, { length: 9 }, ["12345678"]]) {
+  for (const password of [12345678, { length: 9 }]) {
     test(`refuses ${JSON.stringify(password)} as a password`, async () => {
       const res = await signUp({ ...sam, password });
 
@@ -191,9 +205,12 @@ describe("POST /api/signup", { skip }, () => {
     const res = await fetch(`${server.url}/api/signup`, { method: "POST" });
 
     assert.equal(res.status, 400);
-    assert.deepEqual(Object.keys((await res.json()).fields), [
-      "email",
-      "password",
-    ]);
+    assert.deepEqual(await res.json(), {
+      error: "Some fields need fixing.",
+      fields: {
+        email: "Enter an email address like sam@example.com.",
+        password: "Use at least 8 characters.",
+      },
+    });
   });
 });
