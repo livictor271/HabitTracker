@@ -3,10 +3,9 @@
 What the pages send and what the server sends back, for HT-1 to HT-4, HT-6 and
 HT-16. We agree on it here before either side starts coding.
 
-A proposed route is Victor's until whoever builds its page has checked it and
-marks it agreed. Until it's built it returns 404 once you're logged in, so use its
-example as fake data.
-A pull request that adds a route or changes a shape updates this file too.
+A proposed route is Victor's suggestion until whoever builds its page has checked
+it and marked it agreed. Use its example as fake data until it's built. A pull
+request that adds a route or changes a shape updates this file too.
 
 | Story       | Route                                                  | Status   |
 | ----------- | ------------------------------------------------------ | -------- |
@@ -52,8 +51,8 @@ written for the user, so show them as they are.
 | 500    | Our bug, or the database is down                |
 | 502, 0 | The server isn't running                        |
 
-A page that gets a 401 sends the visitor to `/login`. The log in page shows the
-message instead.
+A page that gets a 401 sends the visitor to `/login`. On the log in page a 401
+means the wrong email or password, so that page shows the message.
 
 ### Days
 
@@ -62,7 +61,7 @@ JavaScript. Always numbers, never names. Send them in any order. The server drop
 repeats and returns lowest first. An empty list, or anything that isn't a whole
 number from 0 to 6, is a 400 with `fields.days`.
 
-### Dates
+### Dates (HT-4)
 
 A date is a string like `"2026-11-30"`, the calendar day where the user is.
 Pages never work out today's date. They show the one the server sent and send

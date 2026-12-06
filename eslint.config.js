@@ -18,7 +18,7 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
-    // Rejects loading data in an effect, which most pages will do.
+    // Rejects common ways to load data in an effect, like calling load().
     rules: { "react-hooks/set-state-in-effect": "off" },
   },
 ]);
