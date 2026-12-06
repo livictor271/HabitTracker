@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { api } from "../api.js";
 import styles from "./AddHabit.module.css";
 import form from "./Form.module.css";
+import { useFocusInvalid, useStillHere } from "./formHooks.js";
 
 // In the API's order, so a day's index is its number. 0 is Sunday.
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -14,6 +15,8 @@ export default function AddHabit() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [added, setAdded] = useState(null);
+  const formRef = useFocusInvalid(error);
+  const stillHere = useStillHere();
 
   const fields = error?.fields ?? {};
   const formError =
@@ -34,7 +37,10 @@ export default function AddHabit() {
       setDays([]);
       setAdded(habit.name);
     } catch (err) {
-      if (err.status === 401) return navigate("/login");
+      if (err.status === 401) {
+        if (stillHere.current) navigate("/login");
+        return;
+      }
       setError(err);
     }
     setSending(false);
@@ -44,7 +50,12 @@ export default function AddHabit() {
     <>
       <h1>Add habit</h1>
       {/* noValidate so the server's messages are the ones people see. */}
-      <form className={form.form} noValidate onSubmit={handleSubmit}>
+      <form
+        className={form.form}
+        noValidate
+        onSubmit={handleSubmit}
+        ref={formRef}
+      >
         <div className={form.field}>
           <label htmlFor="name">Name</label>
           <input
@@ -52,6 +63,8 @@ export default function AddHabit() {
             id="name"
             type="text"
             autoComplete="off"
+            // Success clears the form, so nothing new can go in while sending.
+            readOnly={sending}
             value={name}
             onChange={(event) => setName(event.target.value)}
             aria-invalid={Boolean(fields.name)}
@@ -65,6 +78,7 @@ export default function AddHabit() {
         </div>
         <fieldset
           className={styles.days}
+          disabled={sending}
           aria-describedby={fields.days ? "days-error" : undefined}
         >
           <legend className={styles.legend}>Days</legend>

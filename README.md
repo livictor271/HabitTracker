@@ -7,8 +7,7 @@ the app keeps track of your streak.
 React on the front end, Node and Express for the API, MongoDB for the database.
 
 So far the API can make an account, log you in and out, and add a habit (HT-1 to
-HT-3). The four main pages are routed but still empty, so there's nothing to see
-in the browser yet.
+HT-3), and the pages for those are built. Today is routed but still empty.
 
 ## Running it
 

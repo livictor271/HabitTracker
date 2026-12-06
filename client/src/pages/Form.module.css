@@ -44,7 +44,7 @@
 
 .success {
   overflow-wrap: anywhere;
-  color: light-dark(#17652f, #7fd49a);
+  color: #17652f;
 }
 
 .button {
