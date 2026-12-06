@@ -7,7 +7,8 @@ the app keeps track of your streak.
 React on the front end, Node and Express for the API, MongoDB for the database.
 
 So far the API can make an account, log you in and out, and add a habit (HT-1 to
-HT-3), and the pages for those are built. Today is routed but still empty.
+HT-3), and the pages for those are built. The API for the Today page (HT-4) is
+built too, but the page itself is still empty.
 
 ## Running it
 
