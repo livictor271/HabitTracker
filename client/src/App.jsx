@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   NavLink,
@@ -21,25 +21,29 @@ export default function App() {
   const [user, setUser] = useState(undefined);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logOutError, setLogOutError] = useState(null);
+  // Counts what we've asked or been told, so an old answer can't undo a newer one.
+  const latest = useRef(0);
 
-  // Asked again on every page change, so the header follows sign up, log in and
-  // a session that ran out without the pages having to report it.
+  // For logging in and out, which beat any /api/me still on its way.
+  function changeUser(next) {
+    latest.current += 1;
+    setUser(next);
+  }
+
+  // Asked again on every page change, to catch a session that ran out.
   useEffect(() => {
-    let outdated = false;
+    setLogOutError(null);
+    latest.current += 1;
+    const asked = latest.current;
     api("GET", "/api/me").then(
       (data) => {
-        if (outdated) return;
-        setUser(data.user);
-        setLogOutError(null);
+        if (asked === latest.current) setUser(data.user);
       },
       // No answer: keep what we knew, or show the logged out links.
       () => {
-        if (!outdated) setUser((known) => known ?? null);
+        if (asked === latest.current) setUser((known) => known ?? null);
       },
     );
-    return () => {
-      outdated = true;
-    };
   }, [location.key]);
 
   async function logOut() {
@@ -47,7 +51,7 @@ export default function App() {
     setLogOutError(null);
     try {
       await api("POST", "/api/logout");
-      setUser(null);
+      changeUser(null);
       navigate("/login");
     } catch (err) {
       setLogOutError(err.message);
@@ -91,8 +95,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/habits/new" element={<AddHabit />} />
-          <Route path="/signup" element={<SignUp />} />
-          <Route path="/login" element={<LogIn />} />
+          <Route path="/signup" element={<SignUp onLogIn={changeUser} />} />
+          <Route path="/login" element={<LogIn onLogIn={changeUser} />} />
           <Route path="*" element={<h1>Page not found</h1>} />
         </Routes>
       </main>

@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import styles from "./Form.module.css";
 import { useStillHere } from "./formHooks.js";
 
-export default function LogIn() {
+export default function LogIn({ onLogIn }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +17,9 @@ export default function LogIn() {
     setSending(true);
     setError(null);
     try {
-      await api("POST", "/api/login", { email, password });
+      const { user } = await api("POST", "/api/login", { email, password });
+      // Even if they've left this page, the header has to know.
+      onLogIn(user);
       if (stillHere.current) navigate("/");
     } catch (err) {
       setError(err);
