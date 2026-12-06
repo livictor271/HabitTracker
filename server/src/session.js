@@ -17,6 +17,8 @@ export async function startSession(req, user) {
 }
 
 export async function endSession(req, res) {
+  // A form on another site can post here too, but without the cookie.
+  if (!req.session.userId) return;
   await promisify(req.session.destroy).call(req.session);
   res.clearCookie(SESSION_COOKIE);
 }

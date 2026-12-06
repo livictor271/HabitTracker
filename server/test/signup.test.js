@@ -83,9 +83,10 @@ describe("POST /api/signup", { skip }, () => {
   });
 
   test("trims the email and makes it lower case", async () => {
-    const res = await signUp({ ...sam, email: " Sam.O+2@Mail.Example.COM " });
+    const email = " Sam.O+2@My-Mail2.Example.COM ";
+    const res = await signUp({ ...sam, email });
 
-    assert.equal((await res.json()).user.email, "sam.o+2@mail.example.com");
+    assert.equal((await res.json()).user.email, "sam.o+2@my-mail2.example.com");
   });
 
   test("refuses an email that has an account, however it's typed", async () => {
@@ -143,6 +144,12 @@ describe("POST /api/signup", { skip }, () => {
     assert.equal(res.headers.get("set-cookie"), null);
   });
 
+  test("refuses an email that ends in an invisible character", async () => {
+    const res = await signUp({ ...sam, email: "sam@example.com\u200b" });
+
+    assert.equal(res.status, 400);
+  });
+
   test("refuses an email over 254 characters", async () => {
     const res = await signUp({
       ...sam,
@@ -171,7 +178,6 @@ describe("POST /api/signup", { skip }, () => {
     "a b@c.d",
     "sam@example.com,al@example.com",
     "a@b@c.d",
-    "sam@example.com\u200b", // ends in an invisible character
     42,
     { $gt: "" },
   ];

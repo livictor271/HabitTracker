@@ -22,9 +22,11 @@ test("health says whether the database is there", async (t) => {
 
   const { skip } = await connectTestDatabase();
   if (skip) return t.skip(skip);
-  assert.deepEqual(await health(), [200, "connected"]);
-
-  await dropTestDatabase();
+  try {
+    assert.deepEqual(await health(), [200, "connected"]);
+  } finally {
+    await dropTestDatabase();
+  }
   assert.deepEqual(await health(), [503, "disconnected"]);
 });
 

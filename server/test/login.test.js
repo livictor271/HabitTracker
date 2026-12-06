@@ -24,6 +24,7 @@ const { skip } = await connectTestDatabase();
 
 describe("logging in and out", { skip }, () => {
   const sam = { email: "sam@example.com", password: "correct horse" };
+  let app;
   let passwordHash;
   let server;
   let sessionStore;
@@ -40,13 +41,14 @@ describe("logging in and out", { skip }, () => {
       touchAfter: 60,
     });
     await sessionStore.collectionP;
+    app = createApp({ sessionSecret: "test", sessionStore });
   });
 
   beforeEach(async () => {
     await User.deleteMany();
     const created = await User.create({ email: sam.email, passwordHash });
     user = { id: created.id, email: sam.email };
-    server = await listen(createApp({ sessionSecret: "test", sessionStore }));
+    server = await listen(app);
   });
 
   afterEach(() => {
@@ -227,6 +229,18 @@ describe("logging in and out", { skip }, () => {
     const res = await visitor(server.url)("POST", "/api/logout");
 
     assert.equal(res.status, 204);
+    assert.equal(res.setCookie, null);
+  });
+
+  test("a form on another site can't log anyone in", async () => {
+    for (const body of [new URLSearchParams(sam), JSON.stringify(sam)]) {
+      const res = await fetch(`${server.url}/api/login`, {
+        method: "POST",
+        body,
+      });
+
+      assert.equal(res.status, 401);
+    }
   });
 
   const guarded = [
