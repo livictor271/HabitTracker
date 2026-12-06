@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { today, weekday } from "../src/dates.js";
+
+const newYork = "America/New_York";
+const at = (time) => new Date(time);
+
+test("the day depends on where the user is", () => {
+  // 11:30 PM on Monday 30 November in New York.
+  const now = at("2026-12-01T04:30:00Z");
+
+  assert.equal(today(newYork, now), "2026-11-30");
+  assert.equal(today("America/Los_Angeles", now), "2026-11-30");
+  assert.equal(today("UTC", now), "2026-12-01");
+  assert.equal(today("Asia/Tokyo", now), "2026-12-01");
+});
+
+test("a day starts at midnight in the user's time zone", () => {
+  assert.equal(today(newYork, at("2026-12-01T04:59:59.999Z")), "2026-11-30");
+  assert.equal(today(newYork, at("2026-12-01T05:00:00.000Z")), "2026-12-01");
+  assert.equal(today(newYork, at("2026-12-01T05:30:00.000Z")), "2026-12-01");
+});
+
+test("the day the clocks go forward is an hour short", () => {
+  // 8 March 2026 in New York starts at 05:00 UTC and ends at 04:00 UTC.
+  assert.equal(today(newYork, at("2026-03-08T04:59:59Z")), "2026-03-07");
+  assert.equal(today(newYork, at("2026-03-08T05:00:00Z")), "2026-03-08");
+  assert.equal(today(newYork, at("2026-03-09T03:59:59Z")), "2026-03-08");
+  assert.equal(today(newYork, at("2026-03-09T04:00:00Z")), "2026-03-09");
+});
+
+test("the day the clocks go back is an hour long", () => {
+  // 1 November 2026 in New York starts at 04:00 UTC and ends at 05:00 UTC.
+  assert.equal(today(newYork, at("2026-11-01T03:59:59Z")), "2026-10-31");
+  assert.equal(today(newYork, at("2026-11-01T04:00:00Z")), "2026-11-01");
+  assert.equal(today(newYork, at("2026-11-02T04:59:59Z")), "2026-11-01");
+  assert.equal(today(newYork, at("2026-11-02T05:00:00Z")), "2026-11-02");
+});
+
+test("the two ends of the map can be two days apart", () => {
+  const now = at("2026-11-30T10:30:00Z");
+
+  assert.equal(today("Pacific/Kiritimati", now), "2026-12-01");
+  assert.equal(today("Pacific/Pago_Pago", now), "2026-11-29");
+});
+
+const notZones = [
+  ...[undefined, null, "", 42],
+  ...["Mars/Olympus", "undefined", "+05:30", "-08:00"],
+];
+for (const zone of notZones) {
+  test(`${JSON.stringify(zone)} as a time zone counts as UTC`, () => {
+    // Early and late in the UTC day, when other zones are on another date.
+    assert.equal(today(zone, at("2026-12-01T02:00:00Z")), "2026-12-01");
+    assert.equal(today(zone, at("2026-12-01T20:00:00Z")), "2026-12-01");
+  });
+}
+
+test("weekdays are numbered like a habit's days, 0 for Sunday", () => {
+  assert.equal(weekday("2026-11-29"), 0);
+  assert.equal(weekday("2026-11-30"), 1);
+  assert.equal(weekday("2026-12-05"), 6);
+  assert.equal(weekday("2028-02-29"), 2);
+});

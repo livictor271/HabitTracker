@@ -5,6 +5,7 @@ import { errorHandler, notFound } from "./errors.js";
 import auth from "./routes/auth.js";
 import habits from "./routes/habits.js";
 import health from "./routes/health.js";
+import today from "./routes/today.js";
 import { requireLogin, SESSION_COOKIE } from "./session.js";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -51,6 +52,7 @@ export function createApp({ sessionSecret, sessionStore }) {
   app.use(["/api/habits", "/api/today"], requireLogin);
   // New routes go here, below the log in check and above the 404.
   app.use("/api/habits", habits);
+  app.use("/api/today", today);
   app.use("/api", notFound);
 
   // In development Vite serves the pages.

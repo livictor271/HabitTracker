@@ -13,7 +13,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-1        | `POST /api/signup`                                     | built    |
 | HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | built    |
 | HT-3, HT-16 | `POST /api/habits`                                     | built    |
-| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | proposed |
+| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | built    |
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | proposed |
 
 ## Rules for every route
@@ -61,7 +61,7 @@ JavaScript. Always numbers, never names. Send them in any order. The server drop
 repeats and returns lowest first. An empty list, or anything that isn't a whole
 number from 0 to 6, is a 400 with `fields.days`.
 
-### Dates (HT-4)
+### Dates
 
 A date is a string like `"2026-11-30"`, the calendar day where the user is.
 Pages never work out today's date. They show the one the server sent and send
@@ -161,6 +161,7 @@ the `date` the page is showing. 200 with that habit.
 - Sending it twice is fine, so a double tap does no harm.
 - 409 unless that date is today and the habit is due. Load the list again and
   don't resend the tap.
+- 404 if the habit isn't on your account.
 
 ## HT-6 Edit a habit
 

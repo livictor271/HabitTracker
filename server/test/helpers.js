@@ -11,13 +11,18 @@ export async function listen(app) {
 }
 
 // Calls the API like one browser would, keeping its cookie between calls.
-export function visitor(url) {
+// headers go out with every call, like the Time-Zone one from api().
+export function visitor(url, headers) {
   let cookie = "";
 
   return async function call(method, path, body) {
     const res = await fetch(url + path, {
       method,
-      headers: { "Content-Type": "application/json", Cookie: cookie },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookie,
+        ...headers,
+      },
       body: JSON.stringify(body),
     });
     const setCookie = res.headers.get("set-cookie");
