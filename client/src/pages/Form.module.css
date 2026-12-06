@@ -1,0 +1,60 @@
+/* Shared by the sign up, log in and add habit forms. light-dark() picks the
+   light value unless the page opts in to dark mode. */
+
+.form {
+  display: grid;
+  gap: 1rem;
+  max-width: 24rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #767676;
+  border-radius: 4px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: light-dark(#a8241c, #f0918a);
+}
+
+.hint,
+.error {
+  margin: 0;
+}
+
+.hint {
+  color: light-dark(#555d65, #a4acb4);
+}
+
+.error {
+  color: light-dark(#a8241c, #f0918a);
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid #135298;
+  border-radius: 4px;
+  background: #135298;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.input:focus-visible,
+.button:focus-visible {
+  outline: 2px solid light-dark(#135298, #4a94db);
+  outline-offset: 2px;
+}
