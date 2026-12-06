@@ -1,0 +1,64 @@
+/* Shared by the sign up, log in and add habit forms. Plain colors: the build
+   breaks light-dark() on a page that doesn't declare a color-scheme. */
+
+.form {
+  display: grid;
+  gap: 1rem;
+  max-width: 24rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #767676;
+  border-radius: 4px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: #a8241c;
+}
+
+.hint,
+.error {
+  margin: 0;
+}
+
+.hint {
+  color: #555d65;
+}
+
+.error {
+  color: #a8241c;
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid #135298;
+  border-radius: 4px;
+  background: #135298;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.input:focus-visible,
+.button:focus-visible {
+  outline: 2px solid #135298;
+  outline-offset: 2px;
+}
