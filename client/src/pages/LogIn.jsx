@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import styles from "./Form.module.css";
+import { useStillHere } from "./formHooks.js";
 
 export default function LogIn() {
   const navigate = useNavigate();
@@ -9,6 +10,7 @@ export default function LogIn() {
   const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const stillHere = useStillHere();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -16,7 +18,7 @@ export default function LogIn() {
     setError(null);
     try {
       await api("POST", "/api/login", { email, password });
-      navigate("/");
+      if (stillHere.current) navigate("/");
     } catch (err) {
       setError(err);
       setSending(false);
