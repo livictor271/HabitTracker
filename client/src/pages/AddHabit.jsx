@@ -21,9 +21,14 @@ export default function AddHabit() {
   const fields = error?.fields ?? {};
   const formError =
     error && Object.keys(fields).length === 0 ? error.message : null;
+  const everyDay = days.length === DAYS.length;
 
   function toggleDay(day, checked) {
     setDays(checked ? [...days, day] : days.filter((other) => other !== day));
+  }
+
+  function toggleEveryDay(checked) {
+    setDays(checked ? DAYS.map((label, day) => day) : []);
   }
 
   async function handleSubmit(event) {
@@ -82,6 +87,15 @@ export default function AddHabit() {
           aria-describedby={fields.days ? "days-error" : undefined}
         >
           <legend className={styles.legend}>Days</legend>
+          <label className={`${styles.day} ${styles.everyDay}`}>
+            <input
+              type="checkbox"
+              checked={everyDay}
+              onChange={(event) => toggleEveryDay(event.target.checked)}
+              aria-invalid={Boolean(fields.days)}
+            />
+            Every day
+          </label>
           <div className={styles.list}>
             {DAYS.map((label, day) => (
               <label className={styles.day} key={label}>
