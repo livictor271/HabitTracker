@@ -1,3 +1,68 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { api } from "../api.js";
+import styles from "./Form.module.css";
+
 export default function LogIn() {
-  return <h1>Log in</h1>;
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSending(true);
+    setError(null);
+    try {
+      await api("POST", "/api/login", { email, password });
+      navigate("/");
+    } catch (err) {
+      setError(err);
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
+      <h1>Log in</h1>
+      {/* noValidate so the server's messages are the ones people see. */}
+      <form className={styles.form} noValidate onSubmit={handleSubmit}>
+        <div className={styles.field}>
+          <label htmlFor="email">Email</label>
+          <input
+            className={styles.input}
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="password">Password</label>
+          <input
+            className={styles.input}
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+        {/* Log in never blames one input, so there are no field messages. */}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error.message}
+          </p>
+        )}
+        <button className={styles.button} type="submit" disabled={sending}>
+          Log in
+        </button>
+      </form>
+      <p>
+        No account? <Link to="/signup">Sign up</Link>
+      </p>
+    </>
+  );
 }
