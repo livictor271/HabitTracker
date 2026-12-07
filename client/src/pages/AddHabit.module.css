@@ -22,3 +22,9 @@
   min-height: 2.75rem;
   cursor: pointer;
 }
+
+/* On its own row, and only as wide as its words, so a click beside it does
+   nothing. */
+.everyDay {
+  width: fit-content;
+}
