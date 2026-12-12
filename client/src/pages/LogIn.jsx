@@ -14,6 +14,7 @@ export default function LogIn({ onLogIn }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (sending) return;
     setSending(true);
     setError(null);
     try {
@@ -60,7 +61,7 @@ export default function LogIn({ onLogIn }) {
             {error.message}
           </p>
         )}
-        <button className={styles.button} type="submit" disabled={sending}>
+        <button className={styles.button} type="submit" aria-disabled={sending}>
           Log in
         </button>
       </form>

@@ -47,6 +47,7 @@ export default function App() {
   }, [location.key]);
 
   async function logOut() {
+    if (loggingOut) return;
     setLoggingOut(true);
     setLogOutError(null);
     try {
@@ -71,7 +72,7 @@ export default function App() {
               <button
                 className={styles.logOut}
                 type="button"
-                disabled={loggingOut}
+                aria-disabled={loggingOut}
                 onClick={logOut}
               >
                 Log out

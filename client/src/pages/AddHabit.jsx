@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api.js";
 import styles from "./AddHabit.module.css";
 import form from "./Form.module.css";
-import { useFocusInvalid, useStillHere } from "./formHooks.js";
+import { useFocusInvalid, useStillHere, without } from "./formHooks.js";
 
 // In the API's order, so a day's index is its number. 0 is Sunday.
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -14,39 +14,53 @@ export default function AddHabit() {
   const [days, setDays] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  // The server's message for each input, until that input changes.
+  const [fields, setFields] = useState({});
   const [added, setAdded] = useState(null);
   const formRef = useFocusInvalid(error);
+  const nameRef = useRef(null);
   const stillHere = useStillHere();
 
-  const fields = error?.fields ?? {};
   const formError =
-    error && Object.keys(fields).length === 0 ? error.message : null;
+    error && Object.keys(error.fields).length === 0 ? error.message : null;
   const everyDay = days.length === DAYS.length;
 
+  function changeDays(next) {
+    setDays(next);
+    setFields(without("days"));
+  }
+
   function toggleDay(day, checked) {
-    setDays(checked ? [...days, day] : days.filter((other) => other !== day));
+    changeDays(
+      checked ? [...days, day] : days.filter((other) => other !== day),
+    );
   }
 
   function toggleEveryDay(checked) {
-    setDays(checked ? DAYS.map((label, day) => day) : []);
+    changeDays(checked ? DAYS.map((label, day) => day) : []);
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (sending) return;
     setSending(true);
     setError(null);
+    setFields({});
     setAdded(null);
     try {
       const { habit } = await api("POST", "/api/habits", { name, days });
       setName("");
       setDays([]);
       setAdded(habit.name);
+      // Ready for the next one.
+      nameRef.current?.focus();
     } catch (err) {
       if (err.status === 401) {
         if (stillHere.current) navigate("/login");
         return;
       }
       setError(err);
+      setFields(err.fields);
     }
     setSending(false);
   }
@@ -71,7 +85,11 @@ export default function AddHabit() {
             // Success clears the form, so nothing new can go in while sending.
             readOnly={sending}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setFields(without("name"));
+            }}
+            ref={nameRef}
             aria-invalid={Boolean(fields.name)}
             aria-describedby={fields.name ? "name-error" : undefined}
           />
@@ -120,7 +138,7 @@ export default function AddHabit() {
             {formError}
           </p>
         )}
-        <button className={form.button} type="submit" disabled={sending}>
+        <button className={form.button} type="submit" aria-disabled={sending}>
           Add habit
         </button>
         {/* Always on the page, so screen readers hear the text arrive. */}

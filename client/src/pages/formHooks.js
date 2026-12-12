@@ -10,6 +10,17 @@ export function useFocusInvalid(error) {
   return formRef;
 }
 
+// For a form's messages by input. Drops one input's message once it changes, so
+// it doesn't stay under a field that's been fixed. Use as setFields(without("email")).
+export function without(name) {
+  return (fields) => {
+    if (!(name in fields)) return fields;
+    const rest = { ...fields };
+    delete rest[name];
+    return rest;
+  };
+}
+
 // False once the page is gone, so a late reply doesn't pull someone away from
 // wherever they went next.
 export function useStillHere() {

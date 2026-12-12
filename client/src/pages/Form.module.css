@@ -58,7 +58,8 @@
   cursor: pointer;
 }
 
-.button:disabled {
+/* While sending. Not disabled, which would take keyboard focus off the button. */
+.button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }

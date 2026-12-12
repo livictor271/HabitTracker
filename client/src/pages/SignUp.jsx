@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import styles from "./Form.module.css";
-import { useFocusInvalid, useStillHere } from "./formHooks.js";
+import { useFocusInvalid, useStillHere, without } from "./formHooks.js";
 
 export default function SignUp({ onLogIn }) {
   const navigate = useNavigate();
@@ -10,17 +10,20 @@ export default function SignUp({ onLogIn }) {
   const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  // The server's message for each input, until that input changes.
+  const [fields, setFields] = useState({});
   const formRef = useFocusInvalid(error);
   const stillHere = useStillHere();
 
-  const fields = error?.fields ?? {};
   const formError =
-    error && Object.keys(fields).length === 0 ? error.message : null;
+    error && Object.keys(error.fields).length === 0 ? error.message : null;
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (sending) return;
     setSending(true);
     setError(null);
+    setFields({});
     try {
       const { user } = await api("POST", "/api/signup", { email, password });
       // Even if they've left this page, the header has to know.
@@ -28,6 +31,7 @@ export default function SignUp({ onLogIn }) {
       if (stillHere.current) navigate("/");
     } catch (err) {
       setError(err);
+      setFields(err.fields);
       setSending(false);
     }
   }
@@ -50,7 +54,10 @@ export default function SignUp({ onLogIn }) {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setFields(without("email"));
+            }}
             aria-invalid={Boolean(fields.email)}
             aria-describedby={fields.email ? "email-error" : undefined}
           />
@@ -68,7 +75,10 @@ export default function SignUp({ onLogIn }) {
             type="password"
             autoComplete="new-password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setFields(without("password"));
+            }}
             aria-invalid={Boolean(fields.password)}
             aria-describedby="password-note"
           />
@@ -85,7 +95,7 @@ export default function SignUp({ onLogIn }) {
             {formError}
           </p>
         )}
-        <button className={styles.button} type="submit" disabled={sending}>
+        <button className={styles.button} type="submit" aria-disabled={sending}>
           Sign up
         </button>
       </form>
