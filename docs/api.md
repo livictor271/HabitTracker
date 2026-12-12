@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-4, HT-6 and
-HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-4, HT-6,
+HT-7 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -15,6 +15,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-3, HT-16 | `POST /api/habits`                                     | built  |
 | HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | built  |
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | built  |
+| HT-7        | `DELETE /api/habits/:id/checkins/:date`                | built  |
 
 ## Rules for every route
 
@@ -184,6 +185,21 @@ fields. It returns 200 with the habit, in the same shape as adding one.
 - 404 if the habit isn't on your account.
 - The new days count from today, so the habit joins or leaves the Today list
   right away. Past check-offs stay as they were.
+
+## HT-7 Undo a check-off
+
+`DELETE /api/habits/:id/checkins/:date` takes a check-off back, for a mis-tap.
+No body, and `:date` is the `date` the page is showing, like when checking off.
+200 with that habit.
+
+```json
+{ "habit": { "id": "h1", "name": "Gym", "days": [1, 3], "done": false } }
+```
+
+- Sending it twice is fine, and so is undoing a habit that isn't checked off.
+- 409 unless that date is today and the habit is due, the same as checking off.
+  Load the list again.
+- 404 if the habit isn't on your account.
 
 ## Questions for Jesse
 

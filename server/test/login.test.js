@@ -248,6 +248,7 @@ describe("logging in and out", { skip }, () => {
     ["POST", "/api/habits"],
     ["PUT", "/api/habits/h1"],
     ["PUT", "/api/habits/h1/checkins/2026-11-30"],
+    ["DELETE", "/api/habits/h1/checkins/2026-11-30"],
     ["GET", "/api/today"],
     // Express ignores capitals and a trailing slash, so the guard has to as well.
     ["GET", "/API/Habits/"],
