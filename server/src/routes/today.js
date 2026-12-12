@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
-import Habit from "../models/Habit.js";
+import Habit, { oldestFirst } from "../models/Habit.js";
 
 const router = Router();
 
@@ -11,7 +11,7 @@ router.get("/", async (req, res) => {
   const habits = await Habit.find({
     userId: req.session.userId,
     days: weekday(date),
-  }).sort({ createdAt: 1, _id: 1 });
+  }).sort(oldestFirst);
   const checkIns = await CheckIn.find({
     habitId: { $in: habits.map((habit) => habit._id) },
     date,

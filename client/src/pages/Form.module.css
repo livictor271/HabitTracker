@@ -1,5 +1,5 @@
-/* Shared by the sign up, log in and add habit forms. Plain colors: the build
-   breaks light-dark() on a page that doesn't declare a color-scheme. */
+/* Shared by the sign up, log in, add habit and edit habit forms. Plain colors:
+   the build breaks light-dark() on a page that doesn't declare a color-scheme. */
 
 .form {
   display: grid;
@@ -58,7 +58,8 @@
   cursor: pointer;
 }
 
-.button:disabled {
+/* While sending. Not disabled, which would take keyboard focus off the button. */
+.button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }

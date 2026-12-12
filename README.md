@@ -6,9 +6,9 @@ the app keeps track of your streak.
 
 React on the front end, Node and Express for the API, MongoDB for the database.
 
-So far the API can make an account, log you in and out, and add a habit (HT-1 to
-HT-3), and the pages for those are built. The API for the Today page (HT-4) is
-built too, but the page itself is still empty.
+So far you can make an account, log in and out, add a habit, every day or on the
+days you pick, and edit your habits (HT-1 to HT-3, HT-16, HT-6). The API for the
+Today page (HT-4) is built too, but the page itself is still empty.
 
 ## Running it
 
@@ -45,7 +45,7 @@ up, run `npm run dev` again.
 
 ## Where things are
 
-- `client/src/pages` has one file per page.
+- `client/src/pages` has one file per page, and the pieces the forms share.
 - `client/src/App.jsx` has the routes and the navigation.
 - `client/src/api.js` is how pages call the API.
 - `client/src/index.css` has the few styles every page shares.
@@ -59,9 +59,9 @@ up, run `npm run dev` again.
 Jesse Rodriguez is Product Owner and Newman Corriette is Scrum Master. Victor Li,
 Sofia Martinez and Ahmed Tajwar are the developers.
 
-Victor does the API. Sofia has `SignUp.jsx`, `LogIn.jsx` and `AddHabit.jsx`, and
-Ahmed has `Today.jsx`. Log out (it goes in `App.jsx`), HT-16, HT-6 and the rest of
-the backlog get split up in sprint planning.
+Victor does the API, the habit list and the edit page. Sofia has `SignUp.jsx`,
+`LogIn.jsx`, `AddHabit.jsx` and the header, and Ahmed has `Today.jsx`. The rest
+of the backlog gets owners as we go, and Newman keeps track of who has what.
 
 ## Making a change
 

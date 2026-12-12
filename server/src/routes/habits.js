@@ -2,48 +2,51 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
-import Habit from "../models/Habit.js";
+import Habit, { oldestFirst } from "../models/Habit.js";
 
 const MAX_NAME_LENGTH = 60;
 const DUPLICATE_KEY = 11000;
+const NOT_YOURS = { error: "That habit isn't on your account." };
 
 const router = Router();
 
-router.post("/", async (req, res) => {
-  const { name, days } = req.body ?? {};
+router.get("/", async (req, res) => {
+  const { userId } = req.session;
+  res.json({ habits: await Habit.find({ userId }).sort(oldestFirst) });
+});
 
-  const fields = {};
-  if (typeof name !== "string" || name.trim() === "") {
-    fields.name = "Give the habit a name.";
-  } else if (name.trim().length > MAX_NAME_LENGTH) {
-    fields.name = `Use at most ${MAX_NAME_LENGTH} characters.`;
-  }
-  if (!Array.isArray(days) || days.length === 0) {
-    fields.days = "Pick at least one day.";
-  } else if (!days.every(isDay)) {
-    fields.days = "Days are numbers from 0 (Sunday) to 6 (Saturday).";
-  }
-  if (Object.keys(fields).length > 0) {
+router.post("/", async (req, res) => {
+  const { fields, name, days } = readHabit(req.body);
+  if (fields) {
     return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
 
-  const habit = await Habit.create({
-    userId: req.session.userId,
-    name,
-    days: [...new Set(days)].sort(),
-  });
+  const habit = await Habit.create({ userId: req.session.userId, name, days });
   res.status(201).json({ habit });
 });
 
-router.put("/:id/checkins/:date", async (req, res) => {
-  const { id, date } = req.params;
-
-  const habit = mongoose.isObjectIdOrHexString(id)
-    ? await Habit.findOne({ _id: id, userId: req.session.userId })
-    : null;
-  if (!habit) {
-    return res.status(404).json({ error: "That habit isn't on your account." });
+router.put("/:id", async (req, res) => {
+  const { fields, name, days } = readHabit(req.body);
+  if (fields) {
+    return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
+
+  // One update, not find then save. Mongoose refuses the second of two saves
+  // that overlap, which a double click or a second tab can cause.
+  const habit = await Habit.findOneAndUpdate(
+    ownHabit(req),
+    { name, days },
+    { returnDocument: "after" },
+  );
+  if (!habit) return res.status(404).json(NOT_YOURS);
+  res.json({ habit });
+});
+
+router.put("/:id/checkins/:date", async (req, res) => {
+  const { date } = req.params;
+
+  const habit = await Habit.findOne(ownHabit(req));
+  if (!habit) return res.status(404).json(NOT_YOURS);
 
   // The page sends the date it is showing. When that isn't today any more, the
   // tap was meant for another day and mustn't count for this one.
@@ -62,6 +65,35 @@ router.put("/:id/checkins/:date", async (req, res) => {
   }
   res.json({ habit: { ...habit.toJSON(), done: true } });
 });
+
+// Matches the habit in the URL, and only if it belongs to whoever is logged in.
+// An id that can't be one matches nothing.
+function ownHabit(req) {
+  const { id } = req.params;
+  const _id = mongoose.isObjectIdOrHexString(id) ? id : null;
+  return { _id, userId: req.session.userId };
+}
+
+// The name and days in a request body, for adding a habit and for editing one.
+// When they can't be used, the messages come back instead, by field.
+function readHabit(body) {
+  const { name, days } = body ?? {};
+
+  const fields = {};
+  if (typeof name !== "string" || name.trim() === "") {
+    fields.name = "Give the habit a name.";
+  } else if (name.trim().length > MAX_NAME_LENGTH) {
+    fields.name = `Use at most ${MAX_NAME_LENGTH} characters.`;
+  }
+  if (!Array.isArray(days) || days.length === 0) {
+    fields.days = "Pick at least one day.";
+  } else if (!days.every(isDay)) {
+    fields.days = "Days are numbers from 0 (Sunday) to 6 (Saturday).";
+  }
+  if (Object.keys(fields).length > 0) return { fields };
+
+  return { name, days: [...new Set(days)].sort() };
+}
 
 function isDay(value) {
   return Number.isInteger(value) && value >= 0 && value <= 6;

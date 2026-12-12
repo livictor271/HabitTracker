@@ -10,6 +10,8 @@ import {
 import { api } from "./api.js";
 import styles from "./App.module.css";
 import AddHabit from "./pages/AddHabit.jsx";
+import EditHabit from "./pages/EditHabit.jsx";
+import Habits from "./pages/Habits.jsx";
 import LogIn from "./pages/LogIn.jsx";
 import SignUp from "./pages/SignUp.jsx";
 import Today from "./pages/Today.jsx";
@@ -47,6 +49,7 @@ export default function App() {
   }, [location.key]);
 
   async function logOut() {
+    if (loggingOut) return;
     setLoggingOut(true);
     setLogOutError(null);
     try {
@@ -67,11 +70,15 @@ export default function App() {
           {user && (
             <>
               <NavLink to="/">Today</NavLink>
+              {/* end, so it isn't underlined on the add habit page too. */}
+              <NavLink to="/habits" end>
+                Habits
+              </NavLink>
               <NavLink to="/habits/new">Add habit</NavLink>
               <button
                 className={styles.logOut}
                 type="button"
-                disabled={loggingOut}
+                aria-disabled={loggingOut}
                 onClick={logOut}
               >
                 Log out
@@ -94,7 +101,9 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Today />} />
+          <Route path="/habits" element={<Habits />} />
           <Route path="/habits/new" element={<AddHabit />} />
+          <Route path="/habits/:id/edit" element={<EditHabit />} />
           <Route path="/signup" element={<SignUp onLogIn={changeUser} />} />
           <Route path="/login" element={<LogIn onLogIn={changeUser} />} />
           <Route path="*" element={<h1>Page not found</h1>} />

@@ -7,14 +7,14 @@ A proposed route is Victor's suggestion until whoever builds its page has checke
 it and marked it agreed. Use its example as fake data until it's built. A pull
 request that adds a route or changes a shape updates this file too.
 
-| Story       | Route                                                  | Status   |
-| ----------- | ------------------------------------------------------ | -------- |
-| Setup       | `GET /api/health`                                      | built    |
-| HT-1        | `POST /api/signup`                                     | built    |
-| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | built    |
-| HT-3, HT-16 | `POST /api/habits`                                     | built    |
-| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | built    |
-| HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | proposed |
+| Story       | Route                                                  | Status |
+| ----------- | ------------------------------------------------------ | ------ |
+| Setup       | `GET /api/health`                                      | built  |
+| HT-1        | `POST /api/signup`                                     | built  |
+| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | built  |
+| HT-3, HT-16 | `POST /api/habits`                                     | built  |
+| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | built  |
+| HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | built  |
 
 ## Rules for every route
 
@@ -171,8 +171,19 @@ the `date` the page is showing. 200 with that habit.
 { "habits": [{ "id": "h1", "name": "Gym", "days": [1, 3] }] }
 ```
 
-`PUT /api/habits/:id` takes the same body as `POST /api/habits` and returns the
-habit with a 200. Send both fields. Past check-offs stay as they were.
+`PUT /api/habits/:id` takes the same body as `POST /api/habits`. Send both
+fields. It returns 200 with the habit, in the same shape as adding one.
+
+```json
+{ "habit": { "id": "h1", "name": "Run", "days": [2, 5] } }
+```
+
+- 400 with `fields` if `name` or `days` breaks a rule. The rules and the
+  messages are the same as when adding.
+- 401 if you aren't logged in.
+- 404 if the habit isn't on your account.
+- The new days count from today, so the habit joins or leaves the Today list
+  right away. Past check-offs stay as they were.
 
 ## Questions for Jesse
 
