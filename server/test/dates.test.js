@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { today, weekday } from "../src/dates.js";
+import { dayBefore, today, weekday } from "../src/dates.js";
 
 const newYork = "America/New_York";
 const at = (time) => new Date(time);
@@ -61,4 +61,19 @@ test("weekdays are numbered like a habit's days, 0 for Sunday", () => {
   assert.equal(weekday("2026-11-30"), 1);
   assert.equal(weekday("2026-12-05"), 6);
   assert.equal(weekday("2028-02-29"), 2);
+});
+
+test("the day before goes back across months, years and leap days", () => {
+  assert.equal(dayBefore("2026-11-30"), "2026-11-29");
+  assert.equal(dayBefore("2026-12-01"), "2026-11-30");
+  assert.equal(dayBefore("2027-01-01"), "2026-12-31");
+  assert.equal(dayBefore("2028-03-01"), "2028-02-29");
+  assert.equal(dayBefore("2027-03-01"), "2027-02-28");
+});
+
+test("the day before is one day on the days the clocks change", () => {
+  assert.equal(dayBefore("2026-03-09"), "2026-03-08");
+  assert.equal(dayBefore("2026-03-08"), "2026-03-07");
+  assert.equal(dayBefore("2026-11-02"), "2026-11-01");
+  assert.equal(dayBefore("2026-11-01"), "2026-10-31");
 });

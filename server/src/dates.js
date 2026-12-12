@@ -28,3 +28,11 @@ export function today(timeZone, now = new Date()) {
 export function weekday(date) {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
+
+// The date before, as YYYY-MM-DD. Works on the date alone too, so a day when
+// the clocks change can't be skipped or counted twice.
+export function dayBefore(date) {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}

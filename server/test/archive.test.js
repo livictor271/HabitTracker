@@ -66,8 +66,10 @@ describe("archiving and restoring habits", { skip }, () => {
     const res = await archive(gym);
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { habit: { ...gym, archived: true } });
-    assert.deepEqual(await todayList(), [{ ...read, done: false }]);
+    assert.deepEqual(res.body, {
+      habit: { ...gym, archived: true, streak: 0 },
+    });
+    assert.deepEqual(await todayList(), [{ ...read, done: false, streak: 0 }]);
   });
 
   test("the habit list keeps archived habits and says which they are", async () => {
@@ -76,8 +78,8 @@ describe("archiving and restoring habits", { skip }, () => {
     await archive(gym);
 
     assert.deepEqual(await list(), [
-      { ...gym, archived: true },
-      { ...read, archived: false },
+      { ...gym, archived: true, streak: 0 },
+      { ...read, archived: false, streak: 0 },
     ]);
   });
 
@@ -88,8 +90,10 @@ describe("archiving and restoring habits", { skip }, () => {
     const res = await restore(gym);
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { habit: { ...gym, archived: false } });
-    assert.deepEqual(await todayList(), [{ ...gym, done: true }]);
+    assert.deepEqual(res.body, {
+      habit: { ...gym, archived: false, streak: 1 },
+    });
+    assert.deepEqual(await todayList(), [{ ...gym, done: true, streak: 1 }]);
     assert.equal(await CheckIn.countDocuments(), 1);
   });
 
@@ -103,7 +107,7 @@ describe("archiving and restoring habits", { skip }, () => {
     assert.equal(second.status, 200);
     assert.deepEqual(second.body, first.body);
     assert.equal(restoredAgain.status, 200);
-    assert.deepEqual(await list(), [{ ...gym, archived: false }]);
+    assert.deepEqual(await list(), [{ ...gym, archived: false, streak: 0 }]);
   });
 
   test("an archived habit can't be checked off or undone", async () => {
@@ -132,7 +136,9 @@ describe("archiving and restoring habits", { skip }, () => {
       error: "That habit isn't on your account.",
     });
     assert.equal(restored.status, 404);
-    assert.deepEqual(await list(other), [{ ...run, archived: true }]);
+    assert.deepEqual(await list(other), [
+      { ...run, archived: true, streak: 0 },
+    ]);
   });
 
   for (const id of ["0".repeat(24), "nope", "abcdefghijkl"]) {
@@ -147,7 +153,7 @@ describe("archiving and restoring habits", { skip }, () => {
     await Habit.updateOne({ _id: gym.id }, { $unset: { archived: 1 } });
 
     assert.equal((await Habit.collection.findOne()).archived, undefined);
-    assert.deepEqual(await list(), [{ ...gym, archived: false }]);
-    assert.deepEqual(await todayList(), [{ ...gym, done: false }]);
+    assert.deepEqual(await list(), [{ ...gym, archived: false, streak: 0 }]);
+    assert.deepEqual(await todayList(), [{ ...gym, done: false, streak: 0 }]);
   });
 });

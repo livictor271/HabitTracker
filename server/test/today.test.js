@@ -73,8 +73,8 @@ describe("the Today list, checking off and undoing", { skip }, () => {
     assert.deepEqual(res.body, {
       date: monday,
       habits: [
-        { ...gym, done: false },
-        { ...read, done: false },
+        { ...gym, done: false, streak: 0 },
+        { ...read, done: false, streak: 0 },
       ],
     });
   });
@@ -135,10 +135,10 @@ describe("the Today list, checking off and undoing", { skip }, () => {
     const res = await checkOff(gym);
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { habit: { ...gym, done: true } });
+    assert.deepEqual(res.body, { habit: { ...gym, done: true, streak: 1 } });
     assert.deepEqual((await list()).habits, [
-      { ...gym, done: true },
-      { ...read, done: false },
+      { ...gym, done: true, streak: 1 },
+      { ...read, done: false, streak: 0 },
     ]);
   });
 
@@ -216,7 +216,7 @@ describe("the Today list, checking off and undoing", { skip }, () => {
     assert.equal((await checkOff(read, monday)).status, 409);
     assert.deepEqual(await list(), {
       date: tuesday,
-      habits: [{ ...read, done: false }],
+      habits: [{ ...read, done: false, streak: 1 }],
     });
     assert.equal((await checkOff(read, tuesday)).status, 200);
     assert.deepEqual(
@@ -256,8 +256,10 @@ describe("the Today list, checking off and undoing", { skip }, () => {
     const res = await undo(gym);
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { habit: { ...gym, done: false } });
-    assert.deepEqual((await list()).habits, [{ ...gym, done: false }]);
+    assert.deepEqual(res.body, { habit: { ...gym, done: false, streak: 0 } });
+    assert.deepEqual((await list()).habits, [
+      { ...gym, done: false, streak: 0 },
+    ]);
     assert.equal(await CheckIn.countDocuments(), 0);
   });
 
@@ -269,7 +271,9 @@ describe("the Today list, checking off and undoing", { skip }, () => {
     const again = await undo(gym);
 
     assert.equal(nothing.status, 200);
-    assert.deepEqual(nothing.body, { habit: { ...gym, done: false } });
+    assert.deepEqual(nothing.body, {
+      habit: { ...gym, done: false, streak: 0 },
+    });
     assert.deepEqual(again.body, nothing.body);
     assert.equal(await CheckIn.countDocuments(), 0);
   });

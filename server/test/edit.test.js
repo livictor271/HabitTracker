@@ -61,8 +61,8 @@ describe("listing and editing habits", { skip }, () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, {
       habits: [
-        { ...gym, archived: false },
-        { ...read, archived: false },
+        { ...gym, archived: false, streak: 0 },
+        { ...read, archived: false, streak: 0 },
       ],
     });
   });
@@ -98,7 +98,7 @@ describe("listing and editing habits", { skip }, () => {
       habit: { id: gym.id, name: "Run", days: [2, 5] },
     });
     assert.deepEqual(await list(), {
-      habits: [{ ...res.body.habit, archived: false }],
+      habits: [{ ...res.body.habit, archived: false, streak: 0 }],
     });
   });
 
@@ -182,7 +182,13 @@ describe("listing and editing habits", { skip }, () => {
     const today = (await call("GET", "/api/today")).body;
 
     assert.deepEqual(today.habits, [
-      { id: read.id, name: "Read a chapter", days: everyDay, done: true },
+      {
+        id: read.id,
+        name: "Read a chapter",
+        days: everyDay,
+        done: true,
+        streak: 1,
+      },
     ]);
     assert.equal(await CheckIn.countDocuments(), 1);
   });
