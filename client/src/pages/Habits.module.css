@@ -15,6 +15,7 @@
 
 .name,
 .days,
+.streak,
 .hint,
 .error {
   margin: 0;
@@ -26,6 +27,7 @@
 }
 
 .days,
+.streak,
 .hint {
   color: #555d65;
 }

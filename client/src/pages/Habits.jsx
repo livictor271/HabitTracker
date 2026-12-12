@@ -42,11 +42,12 @@ export default function Habits() {
     setStatus("");
     setMoved(null);
     try {
-      await api(archived ? "PUT" : "DELETE", `/api/habits/${habit.id}/archive`);
+      const data = await api(
+        archived ? "PUT" : "DELETE",
+        `/api/habits/${habit.id}/archive`,
+      );
       setHabits((list) =>
-        list.map((other) =>
-          other.id === habit.id ? { ...other, archived } : other,
-        ),
+        list.map((other) => (other.id === habit.id ? data.habit : other)),
       );
       setMoved(habit.id);
       setStatus(`${archived ? "Archived" : "Restored"} ${habit.name}`);
@@ -143,6 +144,10 @@ function Details({ habit }) {
     <div>
       <p className={styles.name}>{habit.name}</p>
       <p className={styles.days}>{describeDays(habit.days)}</p>
+      {/* Not for archived habits, which can't be checked off. */}
+      {!habit.archived && (
+        <p className={styles.streak}>Streak: {habit.streak}</p>
+      )}
     </div>
   );
 }
