@@ -5,6 +5,8 @@ const habitSchema = new mongoose.Schema(
     userId: { type: mongoose.ObjectId, required: true, index: true },
     name: { type: String, required: true, trim: true },
     days: { type: [Number], required: true },
+    // Off the Today list, but kept with its check-offs.
+    archived: { type: Boolean, default: false },
   },
   {
     timestamps: true,
