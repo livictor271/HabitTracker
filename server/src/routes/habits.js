@@ -42,14 +42,32 @@ router.put("/:id", async (req, res) => {
   res.json({ habit });
 });
 
-router.put("/:id/checkins/:date", async (req, res) => {
-  const { date } = req.params;
+router.put("/:id/checkins/:date", onTodayList, async (req, res) => {
+  const { habit } = res.locals;
+  try {
+    await CheckIn.create({ habitId: habit._id, date: req.params.date });
+  } catch (err) {
+    // Already checked off, by a double tap or in another tab.
+    if (err.code !== DUPLICATE_KEY) throw err;
+  }
+  res.json({ habit: { ...habit.toJSON(), done: true } });
+});
 
+router.delete("/:id/checkins/:date", onTodayList, async (req, res) => {
+  const { habit } = res.locals;
+  await CheckIn.deleteOne({ habitId: habit._id, date: req.params.date });
+  res.json({ habit: { ...habit.toJSON(), done: false } });
+});
+
+// Checking off and undoing only work on the Today list the page is showing.
+// Leaves the habit in res.locals.habit.
+async function onTodayList(req, res, next) {
   const habit = await Habit.findOne(ownHabit(req));
   if (!habit) return res.status(404).json(NOT_YOURS);
 
   // The page sends the date it is showing. When that isn't today any more, the
   // tap was meant for another day and mustn't count for this one.
+  const { date } = req.params;
   const isToday = date === today(req.get("Time-Zone"));
   if (!isToday || !habit.days.includes(weekday(date))) {
     return res
@@ -57,14 +75,9 @@ router.put("/:id/checkins/:date", async (req, res) => {
       .json({ error: "This list is out of date. Load it again." });
   }
 
-  try {
-    await CheckIn.create({ habitId: habit._id, date });
-  } catch (err) {
-    // Already checked off, by a double tap or in another tab.
-    if (err.code !== DUPLICATE_KEY) throw err;
-  }
-  res.json({ habit: { ...habit.toJSON(), done: true } });
-});
+  res.locals.habit = habit;
+  next();
+}
 
 // Matches the habit in the URL, and only if it belongs to whoever is logged in.
 // An id that can't be one matches nothing.

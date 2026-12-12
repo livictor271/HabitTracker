@@ -12,13 +12,15 @@ import {
 
 const { skip } = await connectTestDatabase();
 
-describe("the Today list and checking off", { skip }, () => {
+describe("the Today list, checking off and undoing", { skip }, () => {
   // The clock stands at noon in New York on Monday 30 November 2026.
   const monday = "2026-11-30";
   const tuesday = "2026-12-01";
   const mondayNoon = Date.parse("2026-11-30T17:00:00Z");
   // 11:30 PM that Monday in New York, when it is already Tuesday in UTC.
   const mondayNight = Date.parse("2026-12-01T04:30:00Z");
+  // Half past midnight on Tuesday in New York.
+  const earlyTuesday = Date.parse("2026-12-01T05:30:00Z");
   const newYork = { "Time-Zone": "America/New_York" };
   const everyDay = [0, 1, 2, 3, 4, 5, 6];
   const outOfDate = { error: "This list is out of date. Load it again." };
@@ -57,6 +59,9 @@ describe("the Today list and checking off", { skip }, () => {
 
   const checkOff = (habit, date = monday) =>
     call("PUT", `/api/habits/${habit.id}/checkins/${date}`);
+
+  const undo = (habit, date = monday) =>
+    call("DELETE", `/api/habits/${habit.id}/checkins/${date}`);
 
   test("lists the habits due today, with the user's date", async () => {
     const gym = await add("Gym", [1, 3]);
@@ -206,8 +211,7 @@ describe("the Today list and checking off", { skip }, () => {
   test("a page left open overnight can't check off for the new day", async () => {
     const read = await add("Read", everyDay);
     await checkOff(read);
-    // Half past midnight on Tuesday in New York.
-    mock.timers.setTime(Date.parse("2026-12-01T05:30:00Z"));
+    mock.timers.setTime(earlyTuesday);
 
     assert.equal((await checkOff(read, monday)).status, 409);
     assert.deepEqual(await list(), {
@@ -246,11 +250,84 @@ describe("the Today list and checking off", { skip }, () => {
     assert.equal(await CheckIn.countDocuments(), 0);
   });
 
+  test("undoing takes the check-off back", async () => {
+    const gym = await add("Gym", [1]);
+    await checkOff(gym);
+    const res = await undo(gym);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { habit: { ...gym, done: false } });
+    assert.deepEqual((await list()).habits, [{ ...gym, done: false }]);
+    assert.equal(await CheckIn.countDocuments(), 0);
+  });
+
+  test("undoing twice, or with nothing to undo, changes nothing", async () => {
+    const gym = await add("Gym", [1]);
+    const nothing = await undo(gym);
+    await checkOff(gym);
+    await undo(gym);
+    const again = await undo(gym);
+
+    assert.equal(nothing.status, 200);
+    assert.deepEqual(nothing.body, { habit: { ...gym, done: false } });
+    assert.deepEqual(again.body, nothing.body);
+    assert.equal(await CheckIn.countDocuments(), 0);
+  });
+
+  test("undoing leaves other habits and other days alone", async () => {
+    const read = await add("Read", everyDay);
+    const gym = await add("Gym", [1, 2]);
+    await checkOff(read);
+    mock.timers.setTime(earlyTuesday);
+    await checkOff(read, tuesday);
+    await checkOff(gym, tuesday);
+    await undo(read, tuesday);
+    const left = await CheckIn.find().sort("date");
+
+    assert.deepEqual(
+      left.map((checkIn) => [String(checkIn.habitId), checkIn.date]),
+      [
+        [read.id, monday],
+        [gym.id, tuesday],
+      ],
+    );
+  });
+
+  test("a page left open overnight can't undo the day before", async () => {
+    const read = await add("Read", everyDay);
+    await checkOff(read);
+    mock.timers.setTime(earlyTuesday);
+    const res = await undo(read, monday);
+
+    assert.equal(res.status, 409);
+    assert.deepEqual(res.body, outOfDate);
+    assert.equal(await CheckIn.countDocuments(), 1);
+  });
+
+  test("refuses to undo a habit that isn't due today", async () => {
+    const swim = await add("Swim", [2]);
+    const res = await undo(swim);
+
+    assert.equal(res.status, 409);
+    assert.deepEqual(res.body, outOfDate);
+  });
+
+  test("refuses to undo a habit that isn't yours", async () => {
+    const run = await add("Run", [1], other);
+    await other("PUT", `/api/habits/${run.id}/checkins/${monday}`);
+    const res = await undo(run);
+
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: "That habit isn't on your account." });
+    assert.equal(await CheckIn.countDocuments(), 1);
+  });
+
   for (const id of ["0".repeat(24), "nope", "abcdefghijkl", "%24gt"]) {
     test(`refuses ${id} as a habit`, async () => {
       const res = await checkOff({ id });
 
       assert.equal(res.status, 404);
+      assert.equal((await undo({ id })).status, 404);
       assert.equal(await CheckIn.countDocuments(), 0);
     });
   }
