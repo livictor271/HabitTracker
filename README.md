@@ -61,7 +61,7 @@ Sofia Martinez and Ahmed Tajwar are the developers.
 
 Victor does the API, the habit list and the edit page. Sofia has `SignUp.jsx`,
 `LogIn.jsx`, `AddHabit.jsx` and the header, and Ahmed has `Today.jsx`. The rest
-of the backlog gets split up in sprint planning.
+of the backlog gets owners as we go, and Newman keeps track of who has what.
 
 ## Making a change
 
