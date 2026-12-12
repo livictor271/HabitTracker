@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-4, HT-6 to
-HT-8 and HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-8 and HT-16.
+We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -14,6 +14,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`            | built  |
 | HT-3, HT-16 | `POST /api/habits`                                              | built  |
 | HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date`          | built  |
+| HT-5        | `streak` on the habits the routes send back                     | built  |
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`                        | built  |
 | HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
@@ -145,19 +146,27 @@ day may have changed.
 {
   "date": "2026-11-30",
   "habits": [
-    { "id": "h1", "name": "Gym", "days": [1, 3], "done": false },
-    { "id": "h2", "name": "Read", "days": [1], "done": true }
+    { "id": "h1", "name": "Gym", "days": [1, 3], "done": false, "streak": 4 },
+    { "id": "h2", "name": "Read", "days": [1], "done": true, "streak": 1 }
   ]
 }
 ```
 
-HT-5 adds `streak`, a whole number, to each habit here.
+`streak` is explained under HT-5.
 
 `PUT /api/habits/:id/checkins/:date` checks a habit off. No body, and `:date` is
-the `date` the page is showing. 200 with that habit.
+the `date` the page is showing. 200 with that habit and its new streak.
 
 ```json
-{ "habit": { "id": "h1", "name": "Gym", "days": [1, 3], "done": true } }
+{
+  "habit": {
+    "id": "h1",
+    "name": "Gym",
+    "days": [1, 3],
+    "done": true,
+    "streak": 5
+  }
+}
 ```
 
 - Sending it twice is fine, so a double tap does no harm.
@@ -165,13 +174,42 @@ the `date` the page is showing. 200 with that habit.
   don't resend the tap.
 - 404 if the habit isn't on your account.
 
+## HT-5 Streaks
+
+There's no new route. Every habit from `GET /api/today` and `GET /api/habits`
+has a `streak`, a whole number, and so does the habit that checking off,
+undoing, archiving and restoring send back. A page can show the new number
+without loading the list again.
+
+The streak is how many times in a row the habit was checked off on the days
+it's due, counting back from today.
+
+- Days the habit isn't due are skipped. Gym on Mondays and Wednesdays, checked
+  off on both days last week and on Monday this week, has a streak of 3.
+- Today counts once it's checked off. Until then it doesn't end the streak, so a
+  habit checked off yesterday keeps its streak all day today.
+- Any other due day that wasn't checked off ends the streak. That includes the
+  due days a habit spends archived.
+- Changing a habit's days doesn't rewrite the past. Each day before the change
+  is judged by the days the habit had then.
+
 ## HT-6 Edit a habit
 
 `GET /api/habits` returns 200 with every habit on the account, oldest first.
-Each one says whether it's archived (HT-8).
+Each one says whether it's archived (HT-8) and has its streak (HT-5).
 
 ```json
-{ "habits": [{ "id": "h1", "name": "Gym", "days": [1, 3], "archived": false }] }
+{
+  "habits": [
+    {
+      "id": "h1",
+      "name": "Gym",
+      "days": [1, 3],
+      "archived": false,
+      "streak": 4
+    }
+  ]
+}
 ```
 
 `PUT /api/habits/:id` takes the same body as `POST /api/habits`. Send both
@@ -186,16 +224,25 @@ fields. It returns 200 with the habit, in the same shape as adding one.
 - 401 if you aren't logged in.
 - 404 if the habit isn't on your account.
 - The new days count from today, so the habit joins or leaves the Today list
-  right away. Past check-offs stay as they were.
+  right away. Past check-offs stay as they were, and the days before today go by
+  the old days for the streak.
 
 ## HT-7 Undo a check-off
 
 `DELETE /api/habits/:id/checkins/:date` takes a check-off back, for a mis-tap.
 No body, and `:date` is the `date` the page is showing, like when checking off.
-200 with that habit.
+200 with that habit and its new streak.
 
 ```json
-{ "habit": { "id": "h1", "name": "Gym", "days": [1, 3], "done": false } }
+{
+  "habit": {
+    "id": "h1",
+    "name": "Gym",
+    "days": [1, 3],
+    "done": false,
+    "streak": 4
+  }
+}
 ```
 
 - Sending it twice is fine, and so is undoing a habit that isn't checked off.
@@ -210,7 +257,15 @@ with its check-offs. `DELETE /api/habits/:id/archive` puts it back. No body.
 Both return 200 with the habit as `GET /api/habits` lists it.
 
 ```json
-{ "habit": { "id": "h1", "name": "Gym", "days": [1, 3], "archived": true } }
+{
+  "habit": {
+    "id": "h1",
+    "name": "Gym",
+    "days": [1, 3],
+    "archived": true,
+    "streak": 4
+  }
+}
 ```
 
 - Sending either one twice is fine.
@@ -232,3 +287,5 @@ The routes follow the assumption until these are answered.
 4. When you edit a habit's days, when do the new ones start? Assumed today.
 5. Can HT-4 be accepted without the streak? Assumed yes, it comes with HT-5.
 6. What is the password rule? Assumed at least 8 characters and nothing else.
+7. Does a habit that isn't checked off yet today end its streak? Assumed not
+   until the day is over.
