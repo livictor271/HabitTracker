@@ -1,21 +1,22 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-4, HT-6,
-HT-7 and HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-4, HT-6 to
+HT-8 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
 request that adds a route or changes a shape updates this file too.
 
-| Story       | Route                                                  | Status |
-| ----------- | ------------------------------------------------------ | ------ |
-| Setup       | `GET /api/health`                                      | built  |
-| HT-1        | `POST /api/signup`                                     | built  |
-| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`   | built  |
-| HT-3, HT-16 | `POST /api/habits`                                     | built  |
-| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date` | built  |
-| HT-6        | `GET /api/habits`, `PUT /api/habits/:id`               | built  |
-| HT-7        | `DELETE /api/habits/:id/checkins/:date`                | built  |
+| Story       | Route                                                           | Status |
+| ----------- | --------------------------------------------------------------- | ------ |
+| Setup       | `GET /api/health`                                               | built  |
+| HT-1        | `POST /api/signup`                                              | built  |
+| HT-2        | `POST /api/login`, `POST /api/logout`, `GET /api/me`            | built  |
+| HT-3, HT-16 | `POST /api/habits`                                              | built  |
+| HT-4        | `GET /api/today`, `PUT /api/habits/:id/checkins/:date`          | built  |
+| HT-6        | `GET /api/habits`, `PUT /api/habits/:id`                        | built  |
+| HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
+| HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
 
 ## Rules for every route
 
@@ -167,9 +168,10 @@ the `date` the page is showing. 200 with that habit.
 ## HT-6 Edit a habit
 
 `GET /api/habits` returns 200 with every habit on the account, oldest first.
+Each one says whether it's archived (HT-8).
 
 ```json
-{ "habits": [{ "id": "h1", "name": "Gym", "days": [1, 3] }] }
+{ "habits": [{ "id": "h1", "name": "Gym", "days": [1, 3], "archived": false }] }
 ```
 
 `PUT /api/habits/:id` takes the same body as `POST /api/habits`. Send both
@@ -199,6 +201,21 @@ No body, and `:date` is the `date` the page is showing, like when checking off.
 - Sending it twice is fine, and so is undoing a habit that isn't checked off.
 - 409 unless that date is today and the habit is due, the same as checking off.
   Load the list again.
+- 404 if the habit isn't on your account.
+
+## HT-8 Archive a habit
+
+`PUT /api/habits/:id/archive` takes a habit off the Today list and keeps it,
+with its check-offs. `DELETE /api/habits/:id/archive` puts it back. No body.
+Both return 200 with the habit as `GET /api/habits` lists it.
+
+```json
+{ "habit": { "id": "h1", "name": "Gym", "days": [1, 3], "archived": true } }
+```
+
+- Sending either one twice is fine.
+- Checking off or undoing an archived habit gets a 409, like any habit that
+  isn't on today's list.
 - 404 if the habit isn't on your account.
 
 ## Questions for Jesse
