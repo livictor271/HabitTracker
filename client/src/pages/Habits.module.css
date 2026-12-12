@@ -1,0 +1,38 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #d4d7db;
+}
+
+.name,
+.days,
+.error {
+  margin: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.days {
+  color: #555d65;
+}
+
+/* As tall as the header's links, so it's easy to tap. */
+.edit {
+  padding: 0.625rem 0;
+}
+
+.error {
+  color: #a8241c;
+}
