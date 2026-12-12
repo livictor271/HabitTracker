@@ -15,6 +15,7 @@
 
 .name,
 .days,
+.hint,
 .error {
   margin: 0;
 }
@@ -24,15 +25,45 @@
   font-weight: 600;
 }
 
-.days {
+.days,
+.hint {
   color: #555d65;
 }
 
-/* As tall as the header's links, so it's easy to tap. */
-.edit {
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1rem;
+}
+
+/* Edit, Archive and Restore look alike. As tall as the header's links, so
+   they're easy to tap. */
+.action {
   padding: 0.625rem 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* While sending. Not disabled, which would take keyboard focus off it. */
+.action[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.heading {
+  margin: 2rem 0 0;
+  font-size: 1.125rem;
 }
 
 .error {
   color: #a8241c;
+}
+
+.status {
+  margin: 1rem 0 0;
+  overflow-wrap: anywhere;
+  color: #17652f;
 }
