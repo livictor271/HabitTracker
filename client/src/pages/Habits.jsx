@@ -2,13 +2,20 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import { DAYS } from "./days.js";
+import { useStillHere } from "./formHooks.js";
 import styles from "./Habits.module.css";
 
 export default function Habits() {
   const navigate = useNavigate();
+  const stillHere = useStillHere();
   // null until the list has loaded.
   const [habits, setHabits] = useState(null);
   const [error, setError] = useState(null);
+  // The habits being archived or restored, so a second click waits.
+  const [busy, setBusy] = useState([]);
+  // The habit that last moved between the lists.
+  const [moved, setMoved] = useState(null);
+  const [status, setStatus] = useState("");
 
   useEffect(() => {
     // False once the page is gone, so a late reply is dropped.
@@ -28,6 +35,52 @@ export default function Habits() {
     };
   }, [navigate]);
 
+  async function setArchived(habit, archived) {
+    if (busy.includes(habit.id)) return;
+    setBusy((ids) => [...ids, habit.id]);
+    setError(null);
+    setStatus("");
+    setMoved(null);
+    try {
+      await api(archived ? "PUT" : "DELETE", `/api/habits/${habit.id}/archive`);
+      setHabits((list) =>
+        list.map((other) =>
+          other.id === habit.id ? { ...other, archived } : other,
+        ),
+      );
+      setMoved(habit.id);
+      setStatus(`${archived ? "Archived" : "Restored"} ${habit.name}`);
+    } catch (err) {
+      if (err.status === 401) {
+        if (stillHere.current) navigate("/login");
+        return;
+      }
+      setError(err.message);
+    }
+    setBusy((ids) => ids.filter((id) => id !== habit.id));
+  }
+
+  const active = habits?.filter((habit) => !habit.archived) ?? [];
+  const archived = habits?.filter((habit) => habit.archived) ?? [];
+
+  function archiveButton(habit) {
+    const label = habit.archived ? "Restore" : "Archive";
+    return (
+      <button
+        className={styles.action}
+        type="button"
+        aria-label={`${label} ${habit.name}`}
+        aria-disabled={busy.includes(habit.id)}
+        // The clicked button is gone once its habit moves to the other list,
+        // so the habit's button there takes the focus.
+        autoFocus={moved === habit.id}
+        onClick={() => setArchived(habit, !habit.archived)}
+      >
+        {label}
+      </button>
+    );
+  }
+
   return (
     <>
       <h1>Habits</h1>
@@ -36,31 +89,61 @@ export default function Habits() {
           {error}
         </p>
       )}
-      {habits?.length === 0 && (
+      {habits && active.length === 0 && (
         <p>
-          No habits yet. <Link to="/habits/new">Add one</Link>
+          {archived.length > 0 ? "Every habit is archived." : "No habits yet."}{" "}
+          <Link to="/habits/new">Add one</Link>
         </p>
       )}
-      {habits?.length > 0 && (
+      {active.length > 0 && (
         <ul className={styles.list}>
-          {habits.map((habit) => (
+          {active.map((habit) => (
             <li className={styles.habit} key={habit.id}>
-              <div>
-                <p className={styles.name}>{habit.name}</p>
-                <p className={styles.days}>{describeDays(habit.days)}</p>
+              <Details habit={habit} />
+              <div className={styles.actions}>
+                <Link
+                  className={styles.action}
+                  to={`/habits/${habit.id}/edit`}
+                  aria-label={`Edit ${habit.name}`}
+                >
+                  Edit
+                </Link>
+                {archiveButton(habit)}
               </div>
-              <Link
-                className={styles.edit}
-                to={`/habits/${habit.id}/edit`}
-                aria-label={`Edit ${habit.name}`}
-              >
-                Edit
-              </Link>
             </li>
           ))}
         </ul>
       )}
+      {archived.length > 0 && (
+        <>
+          <h2 className={styles.heading}>Archived</h2>
+          <p className={styles.hint}>
+            Off your Today page. Their check-offs are kept.
+          </p>
+          <ul className={styles.list}>
+            {archived.map((habit) => (
+              <li className={styles.habit} key={habit.id}>
+                <Details habit={habit} />
+                {archiveButton(habit)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {/* Always on the page, so screen readers hear the text arrive. */}
+      <p className={styles.status} role="status">
+        {status}
+      </p>
     </>
+  );
+}
+
+function Details({ habit }) {
+  return (
+    <div>
+      <p className={styles.name}>{habit.name}</p>
+      <p className={styles.days}>{describeDays(habit.days)}</p>
+    </div>
   );
 }
 

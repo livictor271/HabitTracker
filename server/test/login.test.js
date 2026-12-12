@@ -247,6 +247,8 @@ describe("logging in and out", { skip }, () => {
     ["GET", "/api/habits"],
     ["POST", "/api/habits"],
     ["PUT", "/api/habits/h1"],
+    ["PUT", "/api/habits/h1/archive"],
+    ["DELETE", "/api/habits/h1/archive"],
     ["PUT", "/api/habits/h1/checkins/2026-11-30"],
     ["DELETE", "/api/habits/h1/checkins/2026-11-30"],
     ["GET", "/api/today"],

@@ -11,6 +11,8 @@ router.get("/", async (req, res) => {
   const habits = await Habit.find({
     userId: req.session.userId,
     days: weekday(date),
+    // Not false: habits saved before archiving existed don't have the field.
+    archived: { $ne: true },
   }).sort(oldestFirst);
   const checkIns = await CheckIn.find({
     habitId: { $in: habits.map((habit) => habit._id) },

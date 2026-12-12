@@ -12,7 +12,8 @@ const router = Router();
 
 router.get("/", async (req, res) => {
   const { userId } = req.session;
-  res.json({ habits: await Habit.find({ userId }).sort(oldestFirst) });
+  const habits = await Habit.find({ userId }).sort(oldestFirst);
+  res.json({ habits: habits.map(listed) });
 });
 
 router.post("/", async (req, res) => {
@@ -42,6 +43,9 @@ router.put("/:id", async (req, res) => {
   res.json({ habit });
 });
 
+router.put("/:id/archive", setArchived(true));
+router.delete("/:id/archive", setArchived(false));
+
 router.put("/:id/checkins/:date", onTodayList, async (req, res) => {
   const { habit } = res.locals;
   try {
@@ -66,10 +70,12 @@ async function onTodayList(req, res, next) {
   if (!habit) return res.status(404).json(NOT_YOURS);
 
   // The page sends the date it is showing. When that isn't today any more, the
-  // tap was meant for another day and mustn't count for this one.
+  // tap was meant for another day and mustn't count for this one. A habit that's
+  // archived or not due isn't on today's list either.
   const { date } = req.params;
   const isToday = date === today(req.get("Time-Zone"));
-  if (!isToday || !habit.days.includes(weekday(date))) {
+  const isListed = !habit.archived && habit.days.includes(weekday(date));
+  if (!isToday || !isListed) {
     return res
       .status(409)
       .json({ error: "This list is out of date. Load it again." });
@@ -77,6 +83,25 @@ async function onTodayList(req, res, next) {
 
   res.locals.habit = habit;
   next();
+}
+
+// Archiving takes a habit off the Today list and keeps its check-offs.
+// Restoring puts it back.
+function setArchived(archived) {
+  return async (req, res) => {
+    const habit = await Habit.findOneAndUpdate(
+      ownHabit(req),
+      { archived },
+      { returnDocument: "after" },
+    );
+    if (!habit) return res.status(404).json(NOT_YOURS);
+    res.json({ habit: listed(habit) });
+  };
+}
+
+// A habit as the habit list shows it, which says whether it's archived.
+function listed(habit) {
+  return { ...habit.toJSON(), archived: habit.archived };
 }
 
 // Matches the habit in the URL, and only if it belongs to whoever is logged in.

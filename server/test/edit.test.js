@@ -59,7 +59,12 @@ describe("listing and editing habits", { skip }, () => {
     const res = await call("GET", "/api/habits");
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { habits: [gym, read] });
+    assert.deepEqual(res.body, {
+      habits: [
+        { ...gym, archived: false },
+        { ...read, archived: false },
+      ],
+    });
   });
 
   test("has no habits on a new account", async () => {
@@ -92,7 +97,9 @@ describe("listing and editing habits", { skip }, () => {
     assert.deepEqual(res.body, {
       habit: { id: gym.id, name: "Run", days: [2, 5] },
     });
-    assert.deepEqual(await list(), { habits: [res.body.habit] });
+    assert.deepEqual(await list(), {
+      habits: [{ ...res.body.habit, archived: false }],
+    });
   });
 
   test("an edited habit keeps its place in the list", async () => {
