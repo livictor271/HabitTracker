@@ -12,4 +12,7 @@ const habitSchema = new mongoose.Schema(
   },
 );
 
+// The order every list of habits is in.
+export const oldestFirst = { createdAt: 1, _id: 1 };
+
 export default mongoose.model("Habit", habitSchema);
