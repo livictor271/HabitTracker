@@ -1,0 +1,27 @@
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.5rem;
+  border: 1px solid #c9a227;
+  border-radius: 999px;
+  background: #fff6dc;
+  color: #5c4500;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.star {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: currentColor;
+}
