@@ -61,8 +61,8 @@ describe("listing and editing habits", { skip }, () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, {
       habits: [
-        { ...gym, archived: false, streak: 0 },
-        { ...read, archived: false, streak: 0 },
+        { ...gym, archived: false, streak: 0, badges: [] },
+        { ...read, archived: false, streak: 0, badges: [] },
       ],
     });
   });
@@ -98,7 +98,7 @@ describe("listing and editing habits", { skip }, () => {
       habit: { id: gym.id, name: "Run", days: [2, 5], category: null },
     });
     assert.deepEqual(await list(), {
-      habits: [{ ...res.body.habit, archived: false, streak: 0 }],
+      habits: [{ ...res.body.habit, archived: false, streak: 0, badges: [] }],
     });
   });
 

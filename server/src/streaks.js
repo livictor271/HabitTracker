@@ -56,3 +56,43 @@ export async function streakOf(habit, date) {
   const checkedOff = await checkOffDates([habit]);
   return countStreak(habit, checkedOff.get(habit.id), date);
 }
+
+// The streaks that earn a badge.
+const BADGES = [7, 30];
+
+// The badges a habit has earned up to date: one for each size its longest
+// streak reached. So a badge stays when the streak ends, and goes when the
+// check-off that earned it is undone.
+export function badgesOf(habit, checkedOff, date) {
+  const longest = longestStreak(habit, checkedOff, date);
+  return BADGES.filter((size) => longest >= size);
+}
+
+// The badge that checking the habit off on date earned, or null.
+export function badgeEarned(habit, checkedOff, date) {
+  const before = new Set(checkedOff);
+  before.delete(date);
+  const had = badgesOf(habit, before, date);
+  const has = badgesOf(habit, checkedOff, date);
+  return has.find((size) => !had.includes(size)) ?? null;
+}
+
+// The longest streak the habit has had up to date, counted like countStreak.
+function longestStreak(habit, checkedOff, date) {
+  if (checkedOff.size === 0) return 0;
+  // Nothing before the first check-off can add to the count.
+  const first = [...checkedOff].sort()[0];
+
+  let longest = 0;
+  let streak = 0;
+  for (let day = first; day <= date; day = addDays(day, 1)) {
+    if (!isDue(habit, day)) continue;
+    if (checkedOff.has(day)) {
+      streak += 1;
+      longest = Math.max(longest, streak);
+    } else {
+      streak = 0;
+    }
+  }
+  return longest;
+}

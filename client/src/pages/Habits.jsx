@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
+import Badges from "./Badges.jsx";
 import { describeDays } from "./days.js";
 import { useStillHere } from "./formHooks.js";
 import styles from "./Habits.module.css";
@@ -171,6 +172,8 @@ function Details({ habit }) {
       {habit.archived && habit.category && (
         <p className={styles.category}>Category: {habit.category}</p>
       )}
+      {/* Archived habits too, since a badge stays once it's earned. */}
+      <Badges badges={habit.badges} />
     </div>
   );
 }

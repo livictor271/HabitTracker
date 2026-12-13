@@ -79,7 +79,7 @@ describe("a habit's calendar", { skip }, () => {
 
     assert.equal(res.status, 200);
     assert.deepEqual(rest, {
-      habit: { ...gym, archived: false, streak: 1 },
+      habit: { ...gym, archived: false, streak: 1, badges: [] },
       month: "2026-11",
       today: wednesday,
       previous: null,

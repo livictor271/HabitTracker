@@ -4,7 +4,14 @@ import { spellCategory } from "../categories.js";
 import { datesIn, isMonth, shiftMonth, today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
-import { checkOffDates, countStreak, dayStatus, streakOf } from "../streaks.js";
+import {
+  badgeEarned,
+  badgesOf,
+  checkOffDates,
+  countStreak,
+  dayStatus,
+  streakOf,
+} from "../streaks.js";
 
 const MAX_NAME_LENGTH = 60;
 const MAX_CATEGORY_LENGTH = 30;
@@ -21,7 +28,7 @@ router.get("/", async (req, res) => {
 
   res.json({
     habits: habits.map((habit) =>
-      listed(habit, countStreak(habit, checkedOff.get(habit.id), date)),
+      listed(habit, checkedOff.get(habit.id), date),
     ),
   });
 });
@@ -77,18 +84,28 @@ router.put("/:id/archive", setArchived(true));
 router.delete("/:id/archive", setArchived(false));
 
 // Both send back the new streak, so the page can show it without loading the
-// list again.
+// list again. Checking off also says which badge it earned, if any.
 router.put("/:id/checkins/:date", onTodayList, async (req, res) => {
   const { habit } = res.locals;
   const { date } = req.params;
+  let added = true;
   try {
     await CheckIn.create({ habitId: habit._id, date });
   } catch (err) {
     // Already checked off, by a double tap or in another tab.
     if (err.code !== DUPLICATE_KEY) throw err;
+    added = false;
   }
-  const streak = await streakOf(habit, date);
-  res.json({ habit: { ...habit.toJSON(), done: true, streak } });
+  const checkedOff = (await checkOffDates([habit])).get(habit.id);
+  res.json({
+    habit: {
+      ...habit.toJSON(),
+      done: true,
+      streak: countStreak(habit, checkedOff, date),
+      // The tap that checked it off earned the badge, not a second one.
+      earned: added ? badgeEarned(habit, checkedOff, date) : null,
+    },
+  });
 });
 
 router.delete("/:id/checkins/:date", onTodayList, async (req, res) => {
@@ -116,7 +133,7 @@ router.get("/:id/calendar", async (req, res) => {
   const added = today(timeZone, habit.createdAt);
 
   res.json({
-    habit: listed(habit, countStreak(habit, checkedOff, date)),
+    habit: listed(habit, checkedOff, date),
     month,
     today: date,
     // Nothing to show before the month the habit was added, or after this one.
@@ -161,14 +178,20 @@ function setArchived(archived) {
       { returnDocument: "after" },
     );
     if (!habit) return res.status(404).json(NOT_YOURS);
-    const streak = await streakOf(habit, today(req.get("Time-Zone")));
-    res.json({ habit: listed(habit, streak) });
+    const checkedOff = (await checkOffDates([habit])).get(habit.id);
+    res.json({ habit: listed(habit, checkedOff, today(req.get("Time-Zone"))) });
   };
 }
 
-// A habit as the habit list shows it: whether it's archived, and its streak.
-function listed(habit, streak) {
-  return { ...habit.toJSON(), archived: habit.archived, streak };
+// A habit as the habit list shows it: whether it's archived, its streak and
+// its badges.
+function listed(habit, checkedOff, date) {
+  return {
+    ...habit.toJSON(),
+    archived: habit.archived,
+    streak: countStreak(habit, checkedOff, date),
+    badges: badgesOf(habit, checkedOff, date),
+  };
 }
 
 // Whether an edit has to keep the habit's old days for the dates before today:

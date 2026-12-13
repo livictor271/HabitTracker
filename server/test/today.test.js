@@ -135,7 +135,9 @@ describe("the Today list, checking off and undoing", { skip }, () => {
     const res = await checkOff(gym);
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { habit: { ...gym, done: true, streak: 1 } });
+    assert.deepEqual(res.body, {
+      habit: { ...gym, done: true, streak: 1, earned: null },
+    });
     assert.deepEqual((await list()).habits, [
       { ...gym, done: true, streak: 1 },
       { ...read, done: false, streak: 0 },

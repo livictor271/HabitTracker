@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../api.js";
+import Badges from "./Badges.jsx";
 import { DAYS, describeDays } from "./days.js";
 import styles from "./HabitCalendar.module.css";
 
@@ -77,6 +78,7 @@ export default function HabitCalendar() {
       <p className={styles.about}>
         {habit.archived ? "Archived" : `Streak: ${habit.streak}`}
       </p>
+      <Badges badges={habit.badges} />
       {error && (
         <p className={styles.error} role="alert">
           {error}

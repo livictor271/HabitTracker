@@ -158,9 +158,9 @@ describe("streaks on the Today list and the habit list", { skip }, () => {
       { ...gym, done: true, streak: 1 },
     ]);
     assert.deepEqual((await call("GET", "/api/habits")).body.habits, [
-      { ...read, archived: false, streak: 3 },
-      { ...gym, archived: false, streak: 1 },
-      { ...swim, archived: false, streak: 0 },
+      { ...read, archived: false, streak: 3, badges: [] },
+      { ...gym, archived: false, streak: 1, badges: [] },
+      { ...swim, archived: false, streak: 0, badges: [] },
     ]);
   });
 
@@ -174,7 +174,9 @@ describe("streaks on the Today list and the habit list", { skip }, () => {
       `/api/habits/${read.id}/checkins/${monday}`,
     );
 
-    assert.deepEqual(done.body, { habit: { ...read, done: true, streak: 2 } });
+    assert.deepEqual(done.body, {
+      habit: { ...read, done: true, streak: 2, earned: null },
+    });
     assert.deepEqual(undone.body, {
       habit: { ...read, done: false, streak: 1 },
     });
@@ -251,7 +253,7 @@ describe("streaks on the Today list and the habit list", { skip }, () => {
 
     assert.equal(archived.body.habit.streak, 2);
     assert.deepEqual(restored.body, {
-      habit: { ...read, archived: false, streak: 0 },
+      habit: { ...read, archived: false, streak: 0, badges: [] },
     });
     assert.equal((await checkOffOn(tuesday, read)).body.habit.streak, 1);
   });

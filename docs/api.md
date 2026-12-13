@@ -1,7 +1,7 @@
 # API
 
 What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 to
-HT-12 and HT-16. We agree on it here before either side starts coding.
+HT-13 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -21,6 +21,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
 | HT-11       | `GET /api/progress`                                             | built  |
 | HT-12       | `category` on habits, `GET /api/categories`                     | built  |
+| HT-13       | `badges` on the habit list, `earned` when checking off          | built  |
 
 ## Rules for every route
 
@@ -179,7 +180,8 @@ day may have changed.
 `streak` is explained under HT-5.
 
 `PUT /api/habits/:id/checkins/:date` checks a habit off. No body, and `:date` is
-the `date` the page is showing. 200 with that habit and its new streak.
+the `date` the page is showing. 200 with that habit, its new streak and the
+badge it earned, if any (`earned`, see HT-13).
 
 ```json
 {
@@ -189,7 +191,8 @@ the `date` the page is showing. 200 with that habit and its new streak.
     "days": [1, 3],
     "category": "Fitness",
     "done": true,
-    "streak": 5
+    "streak": 5,
+    "earned": null
   }
 }
 ```
@@ -221,7 +224,8 @@ it's due, counting back from today.
 ## HT-6 Edit a habit
 
 `GET /api/habits` returns 200 with every habit on the account, oldest first.
-Each one says whether it's archived (HT-8) and has its streak (HT-5).
+Each one says whether it's archived (HT-8) and has its streak (HT-5) and its
+badges (HT-13).
 
 ```json
 {
@@ -232,7 +236,8 @@ Each one says whether it's archived (HT-8) and has its streak (HT-5).
       "days": [1, 3],
       "category": "Fitness",
       "archived": false,
-      "streak": 4
+      "streak": 4,
+      "badges": [7]
     }
   ]
 }
@@ -299,7 +304,8 @@ Both return 200 with the habit as `GET /api/habits` lists it.
     "days": [1, 3],
     "category": "Fitness",
     "archived": true,
-    "streak": 4
+    "streak": 4,
+    "badges": [7]
   }
 }
 ```
@@ -323,7 +329,8 @@ by day. Leave out `month` for this month. 200 with the habit as
     "days": [1, 3],
     "category": "Fitness",
     "archived": false,
-    "streak": 1
+    "streak": 1,
+    "badges": [7]
   },
   "month": "2026-11",
   "today": "2026-12-02",
@@ -427,6 +434,43 @@ gone from the list once no habit has it.
 
 The add and edit pages suggest these under the Category box. The Habits page
 groups habits by category, A to Z, with "No category" last.
+
+## HT-13 Badges
+
+A habit earns a badge when its streak (HT-5) reaches 7, and another one at 30.
+Every habit as `GET /api/habits` lists it has `badges`: the streaks it has
+earned, smallest first, like `[7]` or `[7, 30]`, and `[]` before the first one.
+So the habit list, archiving and restoring, and the calendar all send it.
+
+- The streak counts the way HT-5 says: days the habit isn't due are skipped,
+  and each day goes by the days the habit had then.
+- A badge stays once it's earned, after the streak ends and while the habit is
+  archived. Reaching 7 again later doesn't earn another one.
+- Undoing the check-off that earned a badge takes the badge back, since the
+  streak never got there. Only today can be undone, so a badge earned on an
+  earlier day stays.
+
+Checking off (HT-4) also sends `earned`: 7 or 30 when that check-off earned the
+badge, `null` when it didn't. The Today page uses it to say "Gym reached a 7 day
+streak" right away.
+
+```json
+{
+  "habit": {
+    "id": "h1",
+    "name": "Gym",
+    "days": [1, 3],
+    "category": "Fitness",
+    "done": true,
+    "streak": 7,
+    "earned": 7
+  }
+}
+```
+
+- A second tap on a habit that's already checked off gets `null`, so the page
+  doesn't say it twice.
+- Undoing (HT-7) doesn't send `earned` or `badges`.
 
 ## Answers from Jesse
 
