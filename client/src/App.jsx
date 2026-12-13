@@ -11,6 +11,7 @@ import { api } from "./api.js";
 import styles from "./App.module.css";
 import AddHabit from "./pages/AddHabit.jsx";
 import EditHabit from "./pages/EditHabit.jsx";
+import HabitCalendar from "./pages/HabitCalendar.jsx";
 import Habits from "./pages/Habits.jsx";
 import LogIn from "./pages/LogIn.jsx";
 import SignUp from "./pages/SignUp.jsx";
@@ -104,6 +105,7 @@ export default function App() {
           <Route path="/habits" element={<Habits />} />
           <Route path="/habits/new" element={<AddHabit />} />
           <Route path="/habits/:id/edit" element={<EditHabit />} />
+          <Route path="/habits/:id/calendar" element={<HabitCalendar />} />
           <Route path="/signup" element={<SignUp onLogIn={changeUser} />} />
           <Route path="/login" element={<LogIn onLogIn={changeUser} />} />
           <Route path="*" element={<h1>Page not found</h1>} />

@@ -26,6 +26,11 @@
   font-weight: 600;
 }
 
+/* The name opens the habit's calendar. */
+.name a {
+  color: inherit;
+}
+
 .days,
 .streak,
 .hint {
