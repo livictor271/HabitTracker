@@ -7,6 +7,8 @@ import categories from "./routes/categories.js";
 import habits from "./routes/habits.js";
 import health from "./routes/health.js";
 import progress from "./routes/progress.js";
+import share from "./routes/share.js";
+import shared from "./routes/shared.js";
 import today from "./routes/today.js";
 import { requireLogin, SESSION_COOKIE } from "./session.js";
 
@@ -51,8 +53,16 @@ export function createApp({ sessionSecret, sessionStore }) {
   );
 
   app.use("/api", auth);
+  // Open to anyone with a link, logged in or not.
+  app.use("/api/shared", shared);
   app.use(
-    ["/api/habits", "/api/today", "/api/progress", "/api/categories"],
+    [
+      "/api/habits",
+      "/api/today",
+      "/api/progress",
+      "/api/categories",
+      "/api/share",
+    ],
     requireLogin,
   );
   // New routes go here, below the log in check and above the 404.
@@ -60,6 +70,7 @@ export function createApp({ sessionSecret, sessionStore }) {
   app.use("/api/today", today);
   app.use("/api/progress", progress);
   app.use("/api/categories", categories);
+  app.use("/api/share", share);
   app.use("/api", notFound);
 
   // In development Vite serves the pages.

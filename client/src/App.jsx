@@ -15,6 +15,7 @@ import HabitCalendar from "./pages/HabitCalendar.jsx";
 import Habits from "./pages/Habits.jsx";
 import LogIn from "./pages/LogIn.jsx";
 import Progress from "./pages/Progress.jsx";
+import SharedHabits from "./pages/SharedHabits.jsx";
 import SignUp from "./pages/SignUp.jsx";
 import Today from "./pages/Today.jsx";
 
@@ -109,6 +110,8 @@ export default function App() {
           <Route path="/habits/:id/edit" element={<EditHabit />} />
           <Route path="/habits/:id/calendar" element={<HabitCalendar />} />
           <Route path="/progress" element={<Progress />} />
+          {/* Opened from a shared link, logged in or not. */}
+          <Route path="/shared/:token" element={<SharedHabits />} />
           <Route path="/signup" element={<SignUp onLogIn={changeUser} />} />
           <Route path="/login" element={<LogIn onLogIn={changeUser} />} />
           <Route path="*" element={<h1>Page not found</h1>} />

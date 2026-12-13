@@ -1,7 +1,7 @@
 # API
 
 What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 to
-HT-13 and HT-16. We agree on it here before either side starts coding.
+HT-14 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -22,6 +22,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-11       | `GET /api/progress`                                             | built  |
 | HT-12       | `category` on habits, `GET /api/categories`                     | built  |
 | HT-13       | `badges` on the habit list, `earned` when checking off          | built  |
+| HT-14       | `GET`, `PUT` and `DELETE /api/share`, `GET /api/shared/:token`  | built  |
 
 ## Rules for every route
 
@@ -49,14 +50,14 @@ it as an `Error` with `message`, `status` and `fields`.
 under the same name as in the request. The messages from the routes below are
 written for the user, so show them as they are.
 
-| Status | Meaning                                         |
-| ------ | ----------------------------------------------- |
-| 400    | Something is missing or invalid                 |
-| 401    | Not logged in, or the wrong email or password   |
-| 404    | No such route, or no such habit on this account |
-| 409    | Email already taken, or the Today list is old   |
-| 500    | Our bug, or the database is down                |
-| 502, 0 | The server isn't running                        |
+| Status | Meaning                                             |
+| ------ | --------------------------------------------------- |
+| 400    | Something is missing or invalid                     |
+| 401    | Not logged in, or the wrong email or password       |
+| 404    | No such route, habit on this account or shared link |
+| 409    | Email already taken, or the Today list is old       |
+| 500    | Our bug, or the database is down                    |
+| 502, 0 | The server isn't running                            |
 
 A page that gets a 401 sends the visitor to `/login`. On the log in page a 401
 means the wrong email or password, so that page shows the message.
@@ -471,6 +472,56 @@ streak" right away.
 - A second tap on a habit that's already checked off gets `null`, so the page
   doesn't say it twice.
 - Undoing (HT-7) doesn't send `earned` or `badges`.
+
+## HT-14 Share with a friend
+
+Sharing makes a link to your habits that works without logging in: `/shared/`
+and a token. The token is 32 random characters, so nobody can guess it, and
+nothing in it comes from your email or your habits. The Habits page builds the
+link from its own address, so it's right online and on a laptop.
+
+`GET /api/share` returns 200 with your token while sharing is on, or `null`
+while it's off:
+
+```json
+{ "token": "9fQe2xTbL0aWm4sKc7RyVd1uZ8pHnJ3o" }
+```
+
+- `PUT /api/share` turns sharing on and returns the token the same way. While
+  it's on already, it sends back the same token, so the link doesn't change.
+- `DELETE /api/share` turns it off and returns `{ "token": null }`. The link
+  stops working for good, and turning sharing on again makes a new one.
+- All three need you to be logged in.
+
+`GET /api/shared/:token` is what the link's page calls, logged in or not. It
+returns 200 with this month of every habit that isn't archived, oldest first:
+
+```json
+{
+  "month": "2026-12",
+  "today": "2026-12-02",
+  "habits": [
+    {
+      "name": "Gym",
+      "days": [1, 3],
+      "streak": 1,
+      "calendar": [
+        { "date": "2026-12-01", "status": "rest" },
+        { "date": "2026-12-02", "status": "due" }
+      ]
+    }
+  ]
+}
+```
+
+- Only what the page shows: no ids, email, categories or badges. There's no
+  route to change anything through the link.
+- `calendar` has every date in the month, with the statuses HT-10 uses. The
+  example shows two of them.
+- `month` and `today` go by the time zone of whoever opens the link, like every
+  other date.
+- 404 if no account is sharing with that token, which is what an old link gets
+  once sharing is turned off.
 
 ## Answers from Jesse
 

@@ -1,4 +1,4 @@
-import { addDays, weekday } from "./dates.js";
+import { addDays, datesIn, weekday } from "./dates.js";
 import CheckIn from "./models/CheckIn.js";
 
 // The dates each habit was checked off, as a Set under the habit's id.
@@ -42,6 +42,15 @@ export function dayStatus(habit, checkedOff, day, { date, added }) {
   if (!isDue(habit, day)) return "rest";
   if (day < date) return "missed";
   return habit.archived ? null : "due";
+}
+
+// Every day of a month like 2026-12 with its status, for the habit's calendar
+// and the shared page.
+export function monthOf(habit, checkedOff, month, { date, added }) {
+  return datesIn(month).map((day) => ({
+    date: day,
+    status: dayStatus(habit, checkedOff, day, { date, added }),
+  }));
 }
 
 // Whether the habit was due on a date. An edit changes its days from the day

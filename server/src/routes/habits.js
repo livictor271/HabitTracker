@@ -1,7 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { spellCategory } from "../categories.js";
-import { datesIn, isMonth, shiftMonth, today, weekday } from "../dates.js";
+import { isMonth, shiftMonth, today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
 import {
@@ -9,7 +9,7 @@ import {
   badgesOf,
   checkOffDates,
   countStreak,
-  dayStatus,
+  monthOf,
   streakOf,
 } from "../streaks.js";
 
@@ -139,10 +139,7 @@ router.get("/:id/calendar", async (req, res) => {
     // Nothing to show before the month the habit was added, or after this one.
     previous: month > added.slice(0, 7) ? shiftMonth(month, -1) : null,
     next: month < thisMonth ? shiftMonth(month, 1) : null,
-    days: datesIn(month).map((day) => ({
-      date: day,
-      status: dayStatus(habit, checkedOff, day, { date, added }),
-    })),
+    days: monthOf(habit, checkedOff, month, { date, added }),
   });
 });
 

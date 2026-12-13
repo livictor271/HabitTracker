@@ -1,0 +1,26 @@
+.title {
+  margin-bottom: 0.25rem;
+}
+
+.about,
+.error,
+.name {
+  margin: 0;
+}
+
+.about {
+  color: #555d65;
+}
+
+.error {
+  color: #a8241c;
+}
+
+.habit {
+  margin-top: 2rem;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+}

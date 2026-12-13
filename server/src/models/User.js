@@ -10,6 +10,9 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
     },
     passwordHash: { type: String, required: true },
+    // In the link to the user's habits while they're shared. Gone, not null,
+    // when they aren't: the index only skips users without one.
+    shareToken: { type: String, unique: true, sparse: true },
   },
   {
     timestamps: true,
