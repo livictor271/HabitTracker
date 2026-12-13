@@ -10,6 +10,7 @@ import {
 import { api } from "./api.js";
 import styles from "./App.module.css";
 import AddHabit from "./pages/AddHabit.jsx";
+import Charts from "./pages/Charts.jsx";
 import EditHabit from "./pages/EditHabit.jsx";
 import HabitCalendar from "./pages/HabitCalendar.jsx";
 import Habits from "./pages/Habits.jsx";
@@ -76,6 +77,7 @@ export default function App() {
                 Habits
               </NavLink>
               <NavLink to="/habits/new">Add habit</NavLink>
+              <NavLink to="/charts">Charts</NavLink>
               <button
                 className={styles.logOut}
                 type="button"
@@ -106,6 +108,7 @@ export default function App() {
           <Route path="/habits/new" element={<AddHabit />} />
           <Route path="/habits/:id/edit" element={<EditHabit />} />
           <Route path="/habits/:id/calendar" element={<HabitCalendar />} />
+          <Route path="/charts" element={<Charts />} />
           <Route path="/signup" element={<SignUp onLogIn={changeUser} />} />
           <Route path="/login" element={<LogIn onLogIn={changeUser} />} />
           <Route path="*" element={<h1>Page not found</h1>} />

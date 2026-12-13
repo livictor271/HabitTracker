@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 and
-HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-8, HT-10,
+HT-11 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -19,6 +19,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
 | HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
+| HT-11       | `GET /api/charts`                                               | built  |
 
 ## Rules for every route
 

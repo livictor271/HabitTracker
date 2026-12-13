@@ -1,4 +1,4 @@
-import { dayBefore, weekday } from "./dates.js";
+import { addDays, weekday } from "./dates.js";
 import CheckIn from "./models/CheckIn.js";
 
 // The dates each habit was checked off, as a Set under the habit's id.
@@ -24,7 +24,7 @@ export function countStreak(habit, checkedOff, date) {
   const first = [...checkedOff].sort()[0];
 
   let streak = 0;
-  for (let day = date; day >= first; day = dayBefore(day)) {
+  for (let day = date; day >= first; day = addDays(day, -1)) {
     if (!isDue(habit, day)) continue;
     if (checkedOff.has(day)) streak += 1;
     else if (day !== date) break;
@@ -32,9 +32,21 @@ export function countStreak(habit, checkedOff, date) {
   return streak;
 }
 
+// How a day went, for the calendar and the charts. A check-off counts even on a
+// day the habit is no longer due on, since it was done. Days before the habit was
+// added and after today (date) have nothing to show, and neither does today for
+// an archived habit, which isn't on the Today list.
+export function dayStatus(habit, checkedOff, day, { date, added }) {
+  if (day < added || day > date) return null;
+  if (checkedOff.has(day)) return "done";
+  if (!isDue(habit, day)) return "rest";
+  if (day < date) return "missed";
+  return habit.archived ? null : "due";
+}
+
 // Whether the habit was due on a date. An edit changes its days from the day
 // it's made, so an earlier date goes by the days the habit had then.
-export function isDue(habit, date) {
+function isDue(habit, date) {
   const before = habit.pastDays.find((past) => date < past.until);
   return (before ?? habit).days.includes(weekday(date));
 }

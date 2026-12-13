@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { datesIn, isMonth, shiftMonth, today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
-import { checkOffDates, countStreak, isDue, streakOf } from "../streaks.js";
+import { checkOffDates, countStreak, dayStatus, streakOf } from "../streaks.js";
 
 const MAX_NAME_LENGTH = 60;
 const DUPLICATE_KEY = 11000;
@@ -155,18 +155,6 @@ function setArchived(archived) {
 // A habit as the habit list shows it: whether it's archived, and its streak.
 function listed(habit, streak) {
   return { ...habit.toJSON(), archived: habit.archived, streak };
-}
-
-// How a day went, for the calendar. A check-off counts even on a day the habit
-// is no longer due on, since it was done. Days before the habit was added and
-// after today (date) have nothing to show, and neither does today for an
-// archived habit, which isn't on the Today list.
-function dayStatus(habit, checkedOff, day, { date, added }) {
-  if (day < added || day > date) return null;
-  if (checkedOff.has(day)) return "done";
-  if (!isDue(habit, day)) return "rest";
-  if (day < date) return "missed";
-  return habit.archived ? null : "due";
 }
 
 // Whether an edit has to keep the habit's old days for the dates before today:
