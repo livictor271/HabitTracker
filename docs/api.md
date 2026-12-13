@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 to
-HT-14 and HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-14 and
+HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -18,6 +18,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`                        | built  |
 | HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
+| HT-9        | `reminder` on habits, and the emails it sends                   | built  |
 | HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
 | HT-11       | `GET /api/progress`                                             | built  |
 | HT-12       | `category` on habits, `GET /api/categories`                     | built  |
@@ -129,7 +130,7 @@ own habits.
 `POST /api/habits`
 
 ```json
-{ "name": "Gym", "days": [1, 3], "category": "Fitness" }
+{ "name": "Gym", "days": [1, 3], "category": "Fitness", "reminder": "07:30" }
 ```
 
 201
@@ -140,13 +141,14 @@ own habits.
     "id": "h1",
     "name": "Gym",
     "days": [1, 3],
-    "category": "Fitness"
+    "category": "Fitness",
+    "reminder": "07:30"
   }
 }
 ```
 
 `name` is 1 to 60 characters after trimming. The every day option just sends all
-seven days. `category` is optional, see HT-12.
+seven days. `category` and `reminder` are optional, see HT-12 and HT-9.
 
 ## HT-4 Today
 
@@ -163,6 +165,7 @@ day may have changed.
       "name": "Gym",
       "days": [1, 3],
       "category": "Fitness",
+      "reminder": "07:30",
       "done": false,
       "streak": 4
     },
@@ -171,6 +174,7 @@ day may have changed.
       "name": "Read",
       "days": [1],
       "category": null,
+      "reminder": null,
       "done": true,
       "streak": 1
     }
@@ -191,6 +195,7 @@ badge it earned, if any (`earned`, see HT-13).
     "name": "Gym",
     "days": [1, 3],
     "category": "Fitness",
+    "reminder": "07:30",
     "done": true,
     "streak": 5,
     "earned": null
@@ -236,6 +241,7 @@ badges (HT-13).
       "name": "Gym",
       "days": [1, 3],
       "category": "Fitness",
+      "reminder": "07:30",
       "archived": false,
       "streak": 4,
       "badges": [7]
@@ -245,8 +251,9 @@ badges (HT-13).
 ```
 
 `PUT /api/habits/:id` takes the same body as `POST /api/habits`. Send every
-field, since a missing `category` takes the habit out of its category. It
-returns 200 with the habit, in the same shape as adding one.
+field, since a missing `category` takes the habit out of its category and a
+missing `reminder` turns its reminder off. It returns 200 with the habit, in the
+same shape as adding one.
 
 ```json
 {
@@ -254,13 +261,14 @@ returns 200 with the habit, in the same shape as adding one.
     "id": "h1",
     "name": "Run",
     "days": [2, 5],
-    "category": "Fitness"
+    "category": "Fitness",
+    "reminder": "07:30"
   }
 }
 ```
 
-- 400 with `fields` if `name`, `days` or `category` breaks a rule. The rules and
-  the messages are the same as when adding.
+- 400 with `fields` if `name`, `days`, `category` or `reminder` breaks a rule.
+  The rules and the messages are the same as when adding.
 - 401 if you aren't logged in.
 - 404 if the habit isn't on your account.
 - The new days count from today, so the habit joins or leaves the Today list
@@ -280,6 +288,7 @@ No body, and `:date` is the `date` the page is showing, like when checking off.
     "name": "Gym",
     "days": [1, 3],
     "category": "Fitness",
+    "reminder": "07:30",
     "done": false,
     "streak": 4
   }
@@ -304,6 +313,7 @@ Both return 200 with the habit as `GET /api/habits` lists it.
     "name": "Gym",
     "days": [1, 3],
     "category": "Fitness",
+    "reminder": "07:30",
     "archived": true,
     "streak": 4,
     "badges": [7]
@@ -315,6 +325,39 @@ Both return 200 with the habit as `GET /api/habits` lists it.
 - Checking off or undoing an archived habit gets a 409, like any habit that
   isn't on today's list.
 - 404 if the habit isn't on your account.
+
+## HT-9 Reminders
+
+A habit can have a reminder. Adding and editing take `reminder` along with the
+other fields, and every habit the routes send back has one: a time like
+`"07:30"`, or `null` when the habit has none.
+
+- `reminder` is a 24 hour time from `"00:00"` to `"23:59"`, which is what
+  `<input type="time">` gives. Leave it out, or send `null` or `""`, for no
+  reminder. Anything else, like `"7:30"` or `"07:30:00"`, is a 400 with
+  `fields.reminder`.
+- The time goes by the time zone of the device that saved it, from the
+  `Time-Zone` header. Saving the habit on a device in another zone moves the
+  reminder to that zone.
+- An edit replaces the reminder like the other fields, so leaving it out turns
+  it off.
+
+Every minute the server looks for reminders whose time has come, each in its
+own time zone. It emails the habit's owner if the habit is due that day and
+isn't checked off or archived.
+
+- At most one email a day for each habit, even if the time changes after that
+  day's email went out.
+- A reminder saved after its time on a day starts the next day, so saving one
+  never sends an email straight away.
+- If the server was down at the time, the email goes out once it's back, as long
+  as it's still that day and the habit still isn't checked off.
+- The subject is "Reminder: Gym". The email links to the Today page, and to the
+  habit's edit page to turn the reminder off.
+
+The emails go out through Brevo's API, with `BREVO_API_KEY` and `EMAIL_FROM` set
+on the server. Without a key, like on a laptop, the server prints each email in
+its terminal instead. `server/.env.example` has the details.
 
 ## HT-10 Calendar
 
@@ -329,6 +372,7 @@ by day. Leave out `month` for this month. 200 with the habit as
     "name": "Gym",
     "days": [1, 3],
     "category": "Fitness",
+    "reminder": "07:30",
     "archived": false,
     "streak": 1,
     "badges": [7]
@@ -377,6 +421,7 @@ aren't archived, oldest first:
       "name": "Gym",
       "days": [1, 3],
       "category": "Fitness",
+      "reminder": "07:30",
       "done": 1,
       "missed": 0,
       "remaining": 1,
@@ -387,6 +432,7 @@ aren't archived, oldest first:
       "name": "Read",
       "days": [0, 1, 2, 3, 4, 5, 6],
       "category": null,
+      "reminder": null,
       "done": 2,
       "missed": 1,
       "remaining": 4,
@@ -462,6 +508,7 @@ streak" right away.
     "name": "Gym",
     "days": [1, 3],
     "category": "Fitness",
+    "reminder": "07:30",
     "done": true,
     "streak": 7,
     "earned": 7
@@ -514,8 +561,8 @@ returns 200 with this month of every habit that isn't archived, oldest first:
 }
 ```
 
-- Only what the page shows: no ids, email, categories or badges. There's no
-  route to change anything through the link.
+- Only what the page shows: no ids, email, categories, reminders or badges.
+  There's no route to change anything through the link.
 - `calendar` has every date in the month, with the statuses HT-10 uses. The
   example shows two of them.
 - `month` and `today` go by the time zone of whoever opens the link, like every
