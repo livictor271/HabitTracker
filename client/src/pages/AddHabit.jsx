@@ -8,6 +8,7 @@ import { useFocusInvalid, useStillHere, without } from "./formHooks.js";
 export default function AddHabit() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
   const [days, setDays] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -29,8 +30,13 @@ export default function AddHabit() {
     setFields({});
     setAdded(null);
     try {
-      const { habit } = await api("POST", "/api/habits", { name, days });
+      const { habit } = await api("POST", "/api/habits", {
+        name,
+        days,
+        category,
+      });
       setName("");
+      setCategory("");
       setDays([]);
       setAdded(habit.name);
       // Ready for the next one.
@@ -58,6 +64,7 @@ export default function AddHabit() {
       >
         <HabitFields
           name={name}
+          category={category}
           days={days}
           fields={fields}
           sending={sending}
@@ -65,6 +72,10 @@ export default function AddHabit() {
           onNameChange={(next) => {
             setName(next);
             setFields(without("name"));
+          }}
+          onCategoryChange={(next) => {
+            setCategory(next);
+            setFields(without("category"));
           }}
           onDaysChange={(next) => {
             setDays(next);
