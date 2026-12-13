@@ -316,19 +316,28 @@ by day. Leave out `month` for this month. 200 with the habit as
 - 400 if `month` isn't like 2026-11.
 - 404 if the habit isn't on your account.
 
-## Questions for Jesse
+## Answers from Jesse
 
-The routes follow the assumption until these are answered.
+Answered December 12. The routes already follow all seven, so nothing changes
+in the API.
 
-1. When does a day end? Assumed midnight where the user is. At 12:30 AM Tuesday
-   an every day habit counts for Tuesday, and a Monday habit can't be checked off
+1. When does a day end? At midnight where the user is. At 12:30 AM Tuesday an
+   every day habit counts for Tuesday, and a Monday habit can't be checked off
    any more.
-2. Can you check off a day that has passed, or one the habit isn't due? Assumed
-   no to both.
-3. What happens when you travel? Assumed the day follows the time zone of the
-   device you're on.
-4. When you edit a habit's days, when do the new ones start? Assumed today.
-5. Can HT-4 be accepted without the streak? Assumed yes, it comes with HT-5.
-6. What is the password rule? Assumed at least 8 characters and nothing else.
-7. Does a habit that isn't checked off yet today end its streak? Assumed not
-   until the day is over.
+2. Can you check off a day that has passed, or one the habit isn't due? No to
+   both. Fixing a day you forgot can be its own story later if people ask for it.
+3. What happens when you travel? The day follows the time zone of the device
+   you're on.
+4. When you edit a habit's days, when do the new ones start? Today.
+5. Can HT-4 be accepted without the streak? No. The streak is built now, and our
+   stakeholders asked for it to be the first thing on the Today page, so HT-4
+   shows each habit's streak.
+6. What is the password rule? At least 8 characters and nothing else, for now.
+   NIST now asks for 15 when a password is the only way to log in, so we may
+   raise it before the app goes online.
+7. Does a habit that isn't checked off yet today end its streak? No, not until
+   the day is over.
+
+The smaller defaults are fine too: signing up logs you in, you stay logged in
+for 30 days without opening the app, a habit name is up to 60 characters and two
+habits can share one, and the Today and Habits pages list habits oldest first.
