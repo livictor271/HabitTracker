@@ -30,8 +30,13 @@ export async function sendEmail({ to, subject, text, html }) {
     }),
     signal: AbortSignal.timeout(TIMEOUT),
   });
+  // With the status, a caller can tell Brevo turning an email down from a call
+  // that timed out, after which the email may still have gone out.
   if (!res.ok) {
-    throw new Error(`Brevo answered ${res.status}: ${await res.text()}`);
+    throw Object.assign(
+      new Error(`Brevo answered ${res.status}: ${await res.text()}`),
+      { status: res.status },
+    );
   }
 }
 

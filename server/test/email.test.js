@@ -77,5 +77,6 @@ test("an email Brevo turns down fails with what Brevo said", async (t) => {
   await assert.rejects(sendEmail(email), {
     message:
       'Brevo answered 401: {"message":"Key not found","code":"unauthorized"}',
+    status: 401,
   });
 });

@@ -96,15 +96,17 @@ describe("resetting a forgotten password", { skip }, () => {
 
   const whoIs = async (call) => (await call("GET", "/api/me")).body.user;
 
-  const brevoDown = async () => {
-    throw new Error("Brevo answered 500");
+  // How sendEmail fails when Brevo turns an email down, like before the
+  // account is activated.
+  const turnedDown = async () => {
+    throw Object.assign(new Error("Brevo answered 403"), { status: 403 });
   };
 
-  // The page doesn't wait for the email, so a failed one is only logged a
-  // moment after the answer.
-  async function waitForLog(logged, count = 1) {
-    for (let waited = 0; logged.mock.callCount() < count; waited += 10) {
-      if (waited >= 2000) assert.fail(`Logged ${logged.mock.callCount()}`);
+  // The page doesn't wait for the email, so what happens after a failed one
+  // only shows a moment after the answer.
+  async function until(check) {
+    for (let waited = 0; !(await check()); waited += 10) {
+      if (waited >= 2000) assert.fail("Still not done after 2 seconds");
       await wait(10);
     }
   }
@@ -190,27 +192,43 @@ describe("resetting a forgotten password", { skip }, () => {
 
     test("an email that fails to send doesn't change the answer", async (t) => {
       const logged = t.mock.method(console, "error", () => {});
-      send = brevoDown;
+      send = turnedDown;
       const res = await ask();
 
       assert.equal(res.status, 204);
-      await waitForLog(logged);
+      await until(() => logged.mock.callCount() > 0);
       assert.deepEqual(logged.mock.calls[0].arguments, [
-        "Could not send a password reset email: Brevo answered 500",
+        "Could not send a password reset email: Brevo answered 403",
       ]);
     });
 
-    test("a link whose email failed doesn't count toward the three", async (t) => {
-      const logged = t.mock.method(console, "error", () => {});
+    test("a link whose email Brevo turned down doesn't count toward the three", async (t) => {
+      t.mock.method(console, "error", () => {});
       const working = send;
-      send = brevoDown;
+      send = turnedDown;
       for (let i = 0; i < 3; i++) await ask();
-      await waitForLog(logged, 3);
+      await until(async () => (await PasswordReset.countDocuments()) === 0);
 
-      assert.equal(await PasswordReset.countDocuments(), 0);
       send = working;
       await ask();
       assert.equal(sent.length, 1);
+    });
+
+    test("a link whose email timed out still works, as it may have gone out", async (t) => {
+      const logged = t.mock.method(console, "error", () => {});
+      // Brevo took the email but answered too late.
+      send = async (email) => {
+        sent.push(email);
+        throw new DOMException(
+          "The operation was aborted due to timeout",
+          "TimeoutError",
+        );
+      };
+      await ask();
+      await until(() => logged.mock.callCount() > 0);
+
+      assert.equal((await check(lastToken())).status, 200);
+      assert.equal(await PasswordReset.countDocuments(), 1);
     });
   });
 

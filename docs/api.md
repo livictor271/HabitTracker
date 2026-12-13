@@ -594,8 +594,8 @@ out who has one. When it has one, the server emails it the link.
   server keeps only a hash of it.
 - If an account already has three links that still work, asking again sends
   nothing, so the page can't be used to flood someone's inbox. The answer is
-  still 204. A link whose email couldn't be sent is deleted, so it doesn't
-  count.
+  still 204. A link whose email Brevo turned down is deleted, so it doesn't
+  count. One whose email timed out stays, since it may still have gone out.
 
 `GET /api/password-reset/:token` is the first thing the link's page asks, so a
 dead link says so before anyone types a password. 200 with the account's email:
