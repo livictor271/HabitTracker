@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 and
-HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-8, HT-10,
+HT-11 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -19,6 +19,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
 | HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
+| HT-11       | `GET /api/charts`                                               | built  |
 
 ## Rules for every route
 
@@ -316,6 +317,43 @@ by day. Leave out `month` for this month. 200 with the habit as
 - 400 if `month` isn't like 2026-11.
 - 404 if the habit isn't on your account.
 
+## HT-11 Charts
+
+`GET /api/charts?by=week` returns how each habit went in each of the last six
+weeks, this one included, and `?by=month` the same for the last six months.
+Leave out `by` for weeks. 200 with the habits that aren't archived, oldest
+first:
+
+```json
+{
+  "by": "week",
+  "habits": [
+    {
+      "id": "h1",
+      "name": "Gym",
+      "days": [1, 3],
+      "periods": [
+        { "start": "2026-11-15", "done": 2, "missed": 0 },
+        { "start": "2026-11-22", "done": 1, "missed": 1 },
+        { "start": "2026-11-29", "done": 1, "missed": 0 }
+      ]
+    }
+  ]
+}
+```
+
+- `periods` has the six weeks or months, oldest first. The example shows the
+  last three. Every habit has the same ones, so a page can line them up.
+- A week runs from Sunday to Saturday, like a row of the calendar, and `start`
+  is its Sunday. A month's `start` is the 1st.
+- `done` and `missed` count the days the habit's calendar (HT-10) shows as done
+  and as missed. So today counts once it's checked off, nothing counts before
+  the habit was added, and the due days a habit spent archived count as missed.
+- The share of due days checked off is `done / (done + missed)`. When both are
+  0, nothing was due and there's no share to show.
+- `by` in the reply is `"week"` or `"month"`, whichever the periods are.
+- 400 if `by` isn't `week` or `month`.
+
 ## Questions for Jesse
 
 The routes follow the assumption until these are answered.
@@ -332,3 +370,5 @@ The routes follow the assumption until these are answered.
 6. What is the password rule? Assumed at least 8 characters and nothing else.
 7. Does a habit that isn't checked off yet today end its streak? Assumed not
    until the day is over.
+8. How far back do the charts go? Assumed the last six weeks or six months.
+9. Does a week start on Sunday or Monday? Assumed Sunday, like the calendar.
