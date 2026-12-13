@@ -125,7 +125,8 @@ is wrong or missing.
 `user`, or `{ "user": null }`.
 
 Every route below returns 401 if you aren't logged in, and only ever sees your
-own habits.
+own habits. The shared link (HT-14) and password reset (HT-15) routes are the
+exceptions, and their sections say so.
 
 ## HT-3 Add a habit, HT-16 Every day
 
@@ -593,7 +594,8 @@ out who has one. When it has one, the server emails it the link.
   server keeps only a hash of it.
 - If an account already has three links that still work, asking again sends
   nothing, so the page can't be used to flood someone's inbox. The answer is
-  still 204.
+  still 204. A link whose email couldn't be sent is deleted, so it doesn't
+  count.
 
 `GET /api/password-reset/:token` is the first thing the link's page asks, so a
 dead link says so before anyone types a password. 200 with the account's email:
