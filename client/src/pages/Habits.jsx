@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
 import { describeDays } from "./days.js";
@@ -63,6 +63,9 @@ export default function Habits() {
 
   const active = habits?.filter((habit) => !habit.archived) ?? [];
   const archived = habits?.filter((habit) => habit.archived) ?? [];
+  const groups = byCategory(active);
+  // Headings only once a habit has a category.
+  const grouped = groups.some((group) => group.category !== null);
 
   function archiveButton(habit) {
     const label = habit.archived ? "Restore" : "Archive";
@@ -96,25 +99,33 @@ export default function Habits() {
           <Link to="/habits/new">Add one</Link>
         </p>
       )}
-      {active.length > 0 && (
-        <ul className={styles.list}>
-          {active.map((habit) => (
-            <li className={styles.habit} key={habit.id}>
-              <Details habit={habit} />
-              <div className={styles.actions}>
-                <Link
-                  className={styles.action}
-                  to={`/habits/${habit.id}/edit`}
-                  aria-label={`Edit ${habit.name}`}
-                >
-                  Edit
-                </Link>
-                {archiveButton(habit)}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* A category is never blank, so "" can't clash with one. */}
+      {groups.map((group) => (
+        <Fragment key={group.category ?? ""}>
+          {grouped && (
+            <h2 className={styles.heading}>
+              {group.category ?? "No category"}
+            </h2>
+          )}
+          <ul className={styles.list}>
+            {group.habits.map((habit) => (
+              <li className={styles.habit} key={habit.id}>
+                <Details habit={habit} />
+                <div className={styles.actions}>
+                  <Link
+                    className={styles.action}
+                    to={`/habits/${habit.id}/edit`}
+                    aria-label={`Edit ${habit.name}`}
+                  >
+                    Edit
+                  </Link>
+                  {archiveButton(habit)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
       {archived.length > 0 && (
         <>
           <h2 className={styles.heading}>Archived</h2>
@@ -156,6 +167,26 @@ function Details({ habit }) {
       {!habit.archived && (
         <p className={styles.streak}>Streak: {habit.streak}</p>
       )}
+      {/* Archived habits aren't grouped, so this says where one goes back to. */}
+      {habit.archived && habit.category && (
+        <p className={styles.category}>Category: {habit.category}</p>
+      )}
     </div>
   );
+}
+
+// The habits by category, A to Z, then the ones without a category. Each group
+// keeps the list's order, oldest first.
+function byCategory(habits) {
+  const categories = [...new Set(habits.map((habit) => habit.category))];
+  return categories.sort(noCategoryLast).map((category) => ({
+    category,
+    habits: habits.filter((habit) => habit.category === category),
+  }));
+}
+
+function noCategoryLast(a, b) {
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a.localeCompare(b, "en");
 }

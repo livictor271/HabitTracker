@@ -5,6 +5,9 @@ const habitSchema = new mongoose.Schema(
     userId: { type: mongoose.ObjectId, required: true, index: true },
     name: { type: String, required: true, trim: true },
     days: { type: [Number], required: true },
+    // Optional, null when the habit has none. The Habits page lists habits
+    // with the same category together.
+    category: String,
     // Off the Today list, but kept with its check-offs.
     archived: { type: Boolean, default: false },
     // The days the habit had before each edit that changed them, oldest first.
@@ -16,7 +19,15 @@ const habitSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    toJSON: { transform: ({ id, name, days }) => ({ id, name, days }) },
+    // Habits saved before categories existed don't have the field.
+    toJSON: {
+      transform: ({ id, name, days, category }) => ({
+        id,
+        name,
+        days,
+        category: category ?? null,
+      }),
+    },
   },
 );
 

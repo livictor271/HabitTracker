@@ -1,18 +1,24 @@
+import { useEffect, useState } from "react";
+import { api } from "../api.js";
 import { DAYS } from "./days.js";
 import form from "./Form.module.css";
 import styles from "./HabitFields.module.css";
 
-// The name and days inputs, for adding a habit and for editing one. The page
-// keeps the values and the server's messages (fields), and hears every change.
+// The name, category and days inputs, for adding a habit and for editing one.
+// The page keeps the values and the server's messages (fields), and hears
+// every change.
 export default function HabitFields({
   name,
+  category,
   days,
   fields,
   sending,
   nameRef,
   onNameChange,
+  onCategoryChange,
   onDaysChange,
 }) {
+  const categories = useCategories(sending);
   const everyDay = days.length === DAYS.length;
 
   function toggleDay(day, checked) {
@@ -47,6 +53,36 @@ export default function HabitFields({
             {fields.name}
           </p>
         )}
+      </div>
+      <div className={form.field}>
+        <label htmlFor="category">Category (optional)</label>
+        <input
+          className={form.input}
+          id="category"
+          type="text"
+          list="categories"
+          autoComplete="off"
+          readOnly={sending}
+          value={category}
+          onChange={(event) => onCategoryChange(event.target.value)}
+          aria-invalid={Boolean(fields.category)}
+          aria-describedby={
+            fields.category ? "category-hint category-error" : "category-hint"
+          }
+        />
+        <p className={form.hint} id="category-hint">
+          Habits in the same category are listed together.
+        </p>
+        {fields.category && (
+          <p className={form.error} id="category-error">
+            {fields.category}
+          </p>
+        )}
+        <datalist id="categories">
+          {categories.map((suggestion) => (
+            <option key={suggestion} value={suggestion} />
+          ))}
+        </datalist>
       </div>
       <fieldset
         className={styles.days}
@@ -84,4 +120,28 @@ export default function HabitFields({
       </fieldset>
     </>
   );
+}
+
+// The categories the user's habits have, which the Category box suggests.
+// Loaded again after each send, since a save can add one or leave one unused.
+function useCategories(sending) {
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    if (sending) return;
+    // False once a send starts or the page is gone, so an old reply is dropped.
+    let current = true;
+    api("GET", "/api/categories").then(
+      (data) => {
+        if (current) setCategories(data.categories);
+      },
+      // They're only suggestions, so the form works without them.
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [sending]);
+
+  return categories;
 }

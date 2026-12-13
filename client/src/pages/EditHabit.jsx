@@ -9,6 +9,7 @@ export default function EditHabit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
   const [days, setDays] = useState([]);
   // The form shows once the habit has loaded. If it can't, loadError says why.
   const [loaded, setLoaded] = useState(false);
@@ -34,6 +35,7 @@ export default function EditHabit() {
           return;
         }
         setName(habit.name);
+        setCategory(habit.category ?? "");
         setDays(habit.days);
         setLoaded(true);
       },
@@ -59,9 +61,15 @@ export default function EditHabit() {
     setFields({});
     setSaved(null);
     try {
-      const { habit } = await api("PUT", `/api/habits/${id}`, { name, days });
-      // As the server keeps it: the name trimmed, the days in order.
+      const { habit } = await api("PUT", `/api/habits/${id}`, {
+        name,
+        days,
+        category,
+      });
+      // As the server keeps it: the name trimmed, the days in order, and the
+      // category spelled the way the user's other habits have it.
       setName(habit.name);
+      setCategory(habit.category ?? "");
       setDays(habit.days);
       setSaved(habit.name);
     } catch (err) {
@@ -93,12 +101,18 @@ export default function EditHabit() {
         >
           <HabitFields
             name={name}
+            category={category}
             days={days}
             fields={fields}
             sending={sending}
             onNameChange={(next) => {
               setName(next);
               setFields(without("name"));
+              setSaved(null);
+            }}
+            onCategoryChange={(next) => {
+              setCategory(next);
+              setFields(without("category"));
               setSaved(null);
             }}
             onDaysChange={(next) => {

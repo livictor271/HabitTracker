@@ -3,6 +3,7 @@ import express from "express";
 import session from "express-session";
 import { errorHandler, notFound } from "./errors.js";
 import auth from "./routes/auth.js";
+import categories from "./routes/categories.js";
 import habits from "./routes/habits.js";
 import health from "./routes/health.js";
 import progress from "./routes/progress.js";
@@ -50,11 +51,15 @@ export function createApp({ sessionSecret, sessionStore }) {
   );
 
   app.use("/api", auth);
-  app.use(["/api/habits", "/api/today", "/api/progress"], requireLogin);
+  app.use(
+    ["/api/habits", "/api/today", "/api/progress", "/api/categories"],
+    requireLogin,
+  );
   // New routes go here, below the log in check and above the 404.
   app.use("/api/habits", habits);
   app.use("/api/today", today);
   app.use("/api/progress", progress);
+  app.use("/api/categories", categories);
   app.use("/api", notFound);
 
   // In development Vite serves the pages.

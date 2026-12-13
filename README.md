@@ -7,10 +7,11 @@ the app keeps track of your streak.
 React on the front end, Node and Express for the API, MongoDB for the database.
 
 So far you can make an account, log in and out, add a habit, every day or on the
-days you pick, edit or archive your habits, and see each one's streak, a
-calendar of its past days and how it's going this week or month (HT-1 to HT-3,
-HT-16, HT-5, HT-6, HT-8, HT-10, HT-11). The API for the Today page (HT-4) and
-for undoing a check-off (HT-7) is built too, but the page itself is still empty.
+days you pick, edit or archive your habits, put them in categories, and see each
+one's streak, a calendar of its past days and how it's going this week or month
+(HT-1 to HT-3, HT-16, HT-5, HT-6, HT-8, HT-10 to HT-12). The API for the Today
+page (HT-4) and for undoing a check-off (HT-7) is built too, but the page itself
+is still empty.
 
 ## Running it
 

@@ -1,11 +1,13 @@
 import { Router } from "express";
 import mongoose from "mongoose";
+import { spellCategory } from "../categories.js";
 import { datesIn, isMonth, shiftMonth, today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
 import { checkOffDates, countStreak, dayStatus, streakOf } from "../streaks.js";
 
 const MAX_NAME_LENGTH = 60;
+const MAX_CATEGORY_LENGTH = 30;
 const DUPLICATE_KEY = 11000;
 const NOT_YOURS = { error: "That habit isn't on your account." };
 
@@ -25,17 +27,23 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const { fields, name, days } = readHabit(req.body);
+  const { fields, name, days, category } = readHabit(req.body);
   if (fields) {
     return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
 
-  const habit = await Habit.create({ userId: req.session.userId, name, days });
+  const { userId } = req.session;
+  const habit = await Habit.create({
+    userId,
+    name,
+    days,
+    category: await spellCategory(category, userId),
+  });
   res.status(201).json({ habit });
 });
 
 router.put("/:id", async (req, res) => {
-  const { fields, name, days } = readHabit(req.body);
+  const { fields, name, days, category } = readHabit(req.body);
   if (fields) {
     return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
@@ -46,7 +54,13 @@ router.put("/:id", async (req, res) => {
   // The new days count from today. The dates before it keep the old ones, so
   // the edit can't change what was missed or done there.
   const date = today(req.get("Time-Zone"));
-  const update = { $set: { name, days } };
+  const update = {
+    $set: {
+      name,
+      days,
+      category: await spellCategory(category, req.session.userId, habit._id),
+    },
+  };
   if (keepsOldDays(habit, days, date)) {
     update.$push = { pastDays: { days: habit.days, until: date } };
   }
@@ -175,10 +189,11 @@ function ownHabit(req) {
   return { _id, userId: req.session.userId };
 }
 
-// The name and days in a request body, for adding a habit and for editing one.
-// When they can't be used, the messages come back instead, by field.
+// The name, days and category in a request body, for adding a habit and for
+// editing one. When they can't be used, the messages come back instead, by
+// field.
 function readHabit(body) {
-  const { name, days } = body ?? {};
+  const { name, days, category = null } = body ?? {};
 
   const fields = {};
   if (typeof name !== "string" || name.trim() === "") {
@@ -191,9 +206,19 @@ function readHabit(body) {
   } else if (!days.every(isDay)) {
     fields.days = "Days are numbers from 0 (Sunday) to 6 (Saturday).";
   }
+  if (category !== null && typeof category !== "string") {
+    fields.category = "A category is text.";
+  } else if (category?.trim().length > MAX_CATEGORY_LENGTH) {
+    fields.category = `Use at most ${MAX_CATEGORY_LENGTH} characters.`;
+  }
   if (Object.keys(fields).length > 0) return { fields };
 
-  return { name, days: [...new Set(days)].sort() };
+  return {
+    name,
+    days: [...new Set(days)].sort(),
+    // Left out, null and blank all mean no category.
+    category: category?.trim() || null,
+  };
 }
 
 function isDay(value) {
