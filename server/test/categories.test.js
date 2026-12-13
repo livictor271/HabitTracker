@@ -57,7 +57,13 @@ describe("categories", { skip }, () => {
 
     assert.equal(res.status, 201);
     assert.deepEqual(res.body, {
-      habit: { id: habit.id, name: "Gym", days: [1, 3], category: "Fitness" },
+      habit: {
+        id: habit.id,
+        name: "Gym",
+        days: [1, 3],
+        category: "Fitness",
+        reminder: null,
+      },
     });
   });
 

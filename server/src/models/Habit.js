@@ -16,16 +16,28 @@ const habitSchema = new mongoose.Schema(
     pastDays: [
       new mongoose.Schema({ days: [Number], until: String }, { _id: false }),
     ],
+    // A time like "07:30". On the days the habit is due, the user gets an email
+    // then if it isn't checked off yet. Null when it has none.
+    reminder: String,
+    // The time zone the reminder goes by: the one of the device that set it.
+    reminderTimeZone: String,
+    // When the reminder was set. One set after its time on a day starts the
+    // next day.
+    reminderSetAt: Date,
+    // The last date a reminder went out, in the reminder's time zone.
+    remindedOn: String,
   },
   {
     timestamps: true,
-    // Habits saved before categories existed don't have the field.
+    // Habits saved before categories and reminders existed don't have the
+    // fields.
     toJSON: {
-      transform: ({ id, name, days, category }) => ({
+      transform: ({ id, name, days, category, reminder }) => ({
         id,
         name,
         days,
         category: category ?? null,
+        reminder: reminder ?? null,
       }),
     },
   },

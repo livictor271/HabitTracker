@@ -10,17 +10,35 @@ function isTimeZone(value) {
   }
 }
 
-// The calendar day it is in a time zone, as YYYY-MM-DD. A zone we don't know
-// counts as UTC.
-export function today(timeZone, now = new Date()) {
+// The time zone itself when we know it, or UTC.
+export function knownTimeZone(value) {
+  return isTimeZone(value) ? value : "UTC";
+}
+
+// The date and the time of day it is in a time zone, like
+// { date: "2026-11-30", time: "07:30" }. A zone we don't know counts as UTC.
+export function clock(timeZone, now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: isTimeZone(timeZone) ? timeZone : "UTC",
+    timeZone: knownTimeZone(timeZone),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    // 00 to 23. Without it, midnight can come out as 24.
+    hourCycle: "h23",
   }).formatToParts(now);
   const part = (type) => parts.find((p) => p.type === type).value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return {
+    date: `${part("year")}-${part("month")}-${part("day")}`,
+    time: `${part("hour")}:${part("minute")}`,
+  };
+}
+
+// The calendar day it is in a time zone, as YYYY-MM-DD. A zone we don't know
+// counts as UTC.
+export function today(timeZone, now = new Date()) {
+  return clock(timeZone, now).date;
 }
 
 // 0 for a Sunday, the way a habit's days are numbered. Reads only the date, so
