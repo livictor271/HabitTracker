@@ -216,7 +216,7 @@ describe("categories", { skip }, () => {
 
     assert.equal((await Habit.collection.findOne()).category, undefined);
     assert.deepEqual((await call("GET", "/api/habits")).body.habits, [
-      { ...gym, category: null, archived: false, streak: 0 },
+      { ...gym, category: null, archived: false, streak: 0, badges: [] },
     ]);
     assert.deepEqual(await categories(), []);
   });

@@ -67,7 +67,7 @@ describe("archiving and restoring habits", { skip }, () => {
 
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, {
-      habit: { ...gym, archived: true, streak: 0 },
+      habit: { ...gym, archived: true, streak: 0, badges: [] },
     });
     assert.deepEqual(await todayList(), [{ ...read, done: false, streak: 0 }]);
   });
@@ -78,8 +78,8 @@ describe("archiving and restoring habits", { skip }, () => {
     await archive(gym);
 
     assert.deepEqual(await list(), [
-      { ...gym, archived: true, streak: 0 },
-      { ...read, archived: false, streak: 0 },
+      { ...gym, archived: true, streak: 0, badges: [] },
+      { ...read, archived: false, streak: 0, badges: [] },
     ]);
   });
 
@@ -91,7 +91,7 @@ describe("archiving and restoring habits", { skip }, () => {
 
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, {
-      habit: { ...gym, archived: false, streak: 1 },
+      habit: { ...gym, archived: false, streak: 1, badges: [] },
     });
     assert.deepEqual(await todayList(), [{ ...gym, done: true, streak: 1 }]);
     assert.equal(await CheckIn.countDocuments(), 1);
@@ -107,7 +107,9 @@ describe("archiving and restoring habits", { skip }, () => {
     assert.equal(second.status, 200);
     assert.deepEqual(second.body, first.body);
     assert.equal(restoredAgain.status, 200);
-    assert.deepEqual(await list(), [{ ...gym, archived: false, streak: 0 }]);
+    assert.deepEqual(await list(), [
+      { ...gym, archived: false, streak: 0, badges: [] },
+    ]);
   });
 
   test("an archived habit can't be checked off or undone", async () => {
@@ -137,7 +139,7 @@ describe("archiving and restoring habits", { skip }, () => {
     });
     assert.equal(restored.status, 404);
     assert.deepEqual(await list(other), [
-      { ...run, archived: true, streak: 0 },
+      { ...run, archived: true, streak: 0, badges: [] },
     ]);
   });
 
@@ -153,7 +155,9 @@ describe("archiving and restoring habits", { skip }, () => {
     await Habit.updateOne({ _id: gym.id }, { $unset: { archived: 1 } });
 
     assert.equal((await Habit.collection.findOne()).archived, undefined);
-    assert.deepEqual(await list(), [{ ...gym, archived: false, streak: 0 }]);
+    assert.deepEqual(await list(), [
+      { ...gym, archived: false, streak: 0, badges: [] },
+    ]);
     assert.deepEqual(await todayList(), [{ ...gym, done: false, streak: 0 }]);
   });
 });
