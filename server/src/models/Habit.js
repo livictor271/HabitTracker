@@ -7,6 +7,12 @@ const habitSchema = new mongoose.Schema(
     days: { type: [Number], required: true },
     // Off the Today list, but kept with its check-offs.
     archived: { type: Boolean, default: false },
+    // The days the habit had before each edit that changed them, oldest first.
+    // Each set was in use for the dates before its until, so a streak judges a
+    // past day by the days the habit had then.
+    pastDays: [
+      new mongoose.Schema({ days: [Number], until: String }, { _id: false }),
+    ],
   },
   {
     timestamps: true,

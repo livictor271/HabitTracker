@@ -1,8 +1,9 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { today, weekday } from "../dates.js";
+import { datesIn, isMonth, shiftMonth, today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
+import { checkOffDates, countStreak, isDue, streakOf } from "../streaks.js";
 
 const MAX_NAME_LENGTH = 60;
 const DUPLICATE_KEY = 11000;
@@ -12,8 +13,15 @@ const router = Router();
 
 router.get("/", async (req, res) => {
   const { userId } = req.session;
+  const date = today(req.get("Time-Zone"));
   const habits = await Habit.find({ userId }).sort(oldestFirst);
-  res.json({ habits: habits.map(listed) });
+  const checkedOff = await checkOffDates(habits);
+
+  res.json({
+    habits: habits.map((habit) =>
+      listed(habit, countStreak(habit, checkedOff.get(habit.id), date)),
+    ),
+  });
 });
 
 router.post("/", async (req, res) => {
@@ -32,35 +40,79 @@ router.put("/:id", async (req, res) => {
     return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
 
-  // One update, not find then save. Mongoose refuses the second of two saves
-  // that overlap, which a double click or a second tab can cause.
-  const habit = await Habit.findOneAndUpdate(
-    ownHabit(req),
-    { name, days },
-    { returnDocument: "after" },
-  );
+  const habit = await Habit.findOne(ownHabit(req));
   if (!habit) return res.status(404).json(NOT_YOURS);
-  res.json({ habit });
+
+  // The new days count from today. The dates before it keep the old ones, so
+  // the edit can't change what was missed or done there.
+  const date = today(req.get("Time-Zone"));
+  const update = { $set: { name, days } };
+  if (keepsOldDays(habit, days, date)) {
+    update.$push = { pastDays: { days: habit.days, until: date } };
+  }
+  // An update, not save(). Mongoose refuses the second of two saves that
+  // overlap, which a double click or a second tab can cause.
+  const saved = await Habit.findOneAndUpdate(ownHabit(req), update, {
+    returnDocument: "after",
+  });
+  if (!saved) return res.status(404).json(NOT_YOURS);
+  res.json({ habit: saved });
 });
 
 router.put("/:id/archive", setArchived(true));
 router.delete("/:id/archive", setArchived(false));
 
+// Both send back the new streak, so the page can show it without loading the
+// list again.
 router.put("/:id/checkins/:date", onTodayList, async (req, res) => {
   const { habit } = res.locals;
+  const { date } = req.params;
   try {
-    await CheckIn.create({ habitId: habit._id, date: req.params.date });
+    await CheckIn.create({ habitId: habit._id, date });
   } catch (err) {
     // Already checked off, by a double tap or in another tab.
     if (err.code !== DUPLICATE_KEY) throw err;
   }
-  res.json({ habit: { ...habit.toJSON(), done: true } });
+  const streak = await streakOf(habit, date);
+  res.json({ habit: { ...habit.toJSON(), done: true, streak } });
 });
 
 router.delete("/:id/checkins/:date", onTodayList, async (req, res) => {
   const { habit } = res.locals;
-  await CheckIn.deleteOne({ habitId: habit._id, date: req.params.date });
-  res.json({ habit: { ...habit.toJSON(), done: false } });
+  const { date } = req.params;
+  await CheckIn.deleteOne({ habitId: habit._id, date });
+  const streak = await streakOf(habit, date);
+  res.json({ habit: { ...habit.toJSON(), done: false, streak } });
+});
+
+// One month of the habit, day by day. Without a month, it's this one.
+router.get("/:id/calendar", async (req, res) => {
+  const timeZone = req.get("Time-Zone");
+  const date = today(timeZone);
+  const thisMonth = date.slice(0, 7);
+  const { month = thisMonth } = req.query;
+  if (!isMonth(month)) {
+    return res.status(400).json({ error: "A month looks like 2026-11." });
+  }
+
+  const habit = await Habit.findOne(ownHabit(req));
+  if (!habit) return res.status(404).json(NOT_YOURS);
+  const checkedOff = (await checkOffDates([habit])).get(habit.id);
+  // The day it was added, where the user is.
+  const added = today(timeZone, habit.createdAt);
+
+  res.json({
+    habit: listed(habit, countStreak(habit, checkedOff, date)),
+    month,
+    today: date,
+    // Nothing to show before the month the habit was added, or after this one.
+    previous: month > added.slice(0, 7) ? shiftMonth(month, -1) : null,
+    next: month < thisMonth ? shiftMonth(month, 1) : null,
+    days: datesIn(month).map((day) => ({
+      date: day,
+      status: dayStatus(habit, checkedOff, day, { date, added }),
+    })),
+  });
 });
 
 // Checking off and undoing only work on the Today list the page is showing.
@@ -95,13 +147,36 @@ function setArchived(archived) {
       { returnDocument: "after" },
     );
     if (!habit) return res.status(404).json(NOT_YOURS);
-    res.json({ habit: listed(habit) });
+    const streak = await streakOf(habit, today(req.get("Time-Zone")));
+    res.json({ habit: listed(habit, streak) });
   };
 }
 
-// A habit as the habit list shows it, which says whether it's archived.
-function listed(habit) {
-  return { ...habit.toJSON(), archived: habit.archived };
+// A habit as the habit list shows it: whether it's archived, and its streak.
+function listed(habit, streak) {
+  return { ...habit.toJSON(), archived: habit.archived, streak };
+}
+
+// How a day went, for the calendar. A check-off counts even on a day the habit
+// is no longer due on, since it was done. Days before the habit was added and
+// after today (date) have nothing to show, and neither does today for an
+// archived habit, which isn't on the Today list.
+function dayStatus(habit, checkedOff, day, { date, added }) {
+  if (day < added || day > date) return null;
+  if (checkedOff.has(day)) return "done";
+  if (!isDue(habit, day)) return "rest";
+  if (day < date) return "missed";
+  return habit.archived ? null : "due";
+}
+
+// Whether an edit has to keep the habit's old days for the dates before today:
+// only when the days change, and only the first time they change in a day,
+// because after that the days from before today are kept already. Edits that
+// overlap can keep them twice, which changes nothing.
+function keepsOldDays(habit, days, date) {
+  const sameDays = habit.days.join() === days.join();
+  const lastChange = habit.pastDays.at(-1);
+  return !sameDays && !(lastChange && lastChange.until >= date);
 }
 
 // Matches the habit in the URL, and only if it belongs to whoever is logged in.

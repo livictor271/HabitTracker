@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api.js";
-import { DAYS } from "./days.js";
+import { describeDays } from "./days.js";
 import { useStillHere } from "./formHooks.js";
 import styles from "./Habits.module.css";
 
@@ -42,11 +42,12 @@ export default function Habits() {
     setStatus("");
     setMoved(null);
     try {
-      await api(archived ? "PUT" : "DELETE", `/api/habits/${habit.id}/archive`);
+      const data = await api(
+        archived ? "PUT" : "DELETE",
+        `/api/habits/${habit.id}/archive`,
+      );
       setHabits((list) =>
-        list.map((other) =>
-          other.id === habit.id ? { ...other, archived } : other,
-        ),
+        list.map((other) => (other.id === habit.id ? data.habit : other)),
       );
       setMoved(habit.id);
       setStatus(`${archived ? "Archived" : "Restored"} ${habit.name}`);
@@ -141,14 +142,20 @@ export default function Habits() {
 function Details({ habit }) {
   return (
     <div>
-      <p className={styles.name}>{habit.name}</p>
+      <p className={styles.name}>
+        {/* Archived habits too, since their past is kept. */}
+        <Link
+          to={`/habits/${habit.id}/calendar`}
+          aria-label={`${habit.name} calendar`}
+        >
+          {habit.name}
+        </Link>
+      </p>
       <p className={styles.days}>{describeDays(habit.days)}</p>
+      {/* Not for archived habits, which can't be checked off. */}
+      {!habit.archived && (
+        <p className={styles.streak}>Streak: {habit.streak}</p>
+      )}
     </div>
   );
-}
-
-// Like "Mon, Wed", or "Every day".
-function describeDays(days) {
-  if (days.length === DAYS.length) return "Every day";
-  return days.map((day) => DAYS[day]).join(", ");
 }

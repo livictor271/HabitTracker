@@ -1,0 +1,133 @@
+.title {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.about,
+.error {
+  margin: 0;
+}
+
+.about {
+  color: #555d65;
+}
+
+.error {
+  color: #a8241c;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.month {
+  margin: 0 auto 0 0;
+  font-size: 1.125rem;
+}
+
+/* Like the links on the Habits page, and as tall as the header's links, so
+   they're easy to tap. */
+.button {
+  padding: 0.625rem 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* No month that way. Not disabled, which would take keyboard focus off it. */
+.button[aria-disabled="true"] {
+  color: #767676;
+  text-decoration: none;
+  cursor: default;
+}
+
+.calendar {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+}
+
+.calendar th {
+  padding: 0.5rem 0;
+  color: #555d65;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.calendar td {
+  padding: 0.25rem 0;
+}
+
+.date {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+}
+
+/* Filled, a solid ring and a dashed ring, so the marks differ by more than
+   their color. */
+.done .date {
+  background: #17652f;
+  color: #fff;
+}
+
+.missed .date {
+  border: 2px solid #a8241c;
+  color: #a8241c;
+}
+
+.due .date {
+  border: 2px dashed #555d65;
+}
+
+/* Before the habit was added, or after today. */
+.none .date {
+  color: #767676;
+}
+
+.calendar [aria-current="date"] .date {
+  font-weight: 700;
+}
+
+.summary {
+  margin: 1rem 0 0;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  color: #555d65;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.key .date {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* For screen readers only. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
