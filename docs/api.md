@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-8 and HT-16.
-We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 and
+HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -18,6 +18,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-6        | `GET /api/habits`, `PUT /api/habits/:id`                        | built  |
 | HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
+| HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
 
 ## Rules for every route
 
@@ -271,6 +272,48 @@ Both return 200 with the habit as `GET /api/habits` lists it.
 - Sending either one twice is fine.
 - Checking off or undoing an archived habit gets a 409, like any habit that
   isn't on today's list.
+- 404 if the habit isn't on your account.
+
+## HT-10 Calendar
+
+`GET /api/habits/:id/calendar?month=2026-11` returns one month of a habit, day
+by day. Leave out `month` for this month. 200 with the habit as
+`GET /api/habits` lists it:
+
+```json
+{
+  "habit": {
+    "id": "h1",
+    "name": "Gym",
+    "days": [1, 3],
+    "archived": false,
+    "streak": 1
+  },
+  "month": "2026-11",
+  "today": "2026-12-02",
+  "previous": null,
+  "next": "2026-12",
+  "days": [
+    { "date": "2026-11-23", "status": "done" },
+    { "date": "2026-11-24", "status": "rest" },
+    { "date": "2026-11-25", "status": "missed" }
+  ]
+}
+```
+
+- `days` has every date in the month, in order. The example shows three of them.
+- `status` is `"done"` (checked off), `"missed"` (due, not checked off, and the
+  day is over), `"due"` (today, on the Today list and not checked off yet) or
+  `"rest"` (not due). It's `null` before the habit was added, after today, and
+  today for an archived habit.
+- As with the streak, each day goes by the days the habit had then, and the due
+  days a habit spends archived count as missed. A check-off still shows as done
+  on a day the habit is no longer due.
+- `previous` and `next` are the months for the page's buttons, or `null` when
+  there's nothing that way: before the month the habit was added, or after this
+  month.
+- `today` is the user's date, so the page can mark it.
+- 400 if `month` isn't like 2026-11.
 - 404 if the habit isn't on your account.
 
 ## Questions for Jesse
