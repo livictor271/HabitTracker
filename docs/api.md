@@ -317,58 +317,28 @@ by day. Leave out `month` for this month. 200 with the habit as
 - 400 if `month` isn't like 2026-11.
 - 404 if the habit isn't on your account.
 
-## HT-11 Charts
+## Answers from Jesse
 
-`GET /api/charts?by=week` returns how each habit went in each of the last six
-weeks, this one included, and `?by=month` the same for the last six months.
-Leave out `by` for weeks. 200 with the habits that aren't archived, oldest
-first:
+Answered December 12. The routes already follow all seven, so nothing changes
+in the API.
 
-```json
-{
-  "by": "week",
-  "habits": [
-    {
-      "id": "h1",
-      "name": "Gym",
-      "days": [1, 3],
-      "periods": [
-        { "start": "2026-11-15", "done": 2, "missed": 0 },
-        { "start": "2026-11-22", "done": 1, "missed": 1 },
-        { "start": "2026-11-29", "done": 1, "missed": 0 }
-      ]
-    }
-  ]
-}
-```
-
-- `periods` has the six weeks or months, oldest first. The example shows the
-  last three. Every habit has the same ones, so a page can line them up.
-- A week runs from Sunday to Saturday, like a row of the calendar, and `start`
-  is its Sunday. A month's `start` is the 1st.
-- `done` and `missed` count the days the habit's calendar (HT-10) shows as done
-  and as missed. So today counts once it's checked off, nothing counts before
-  the habit was added, and the due days a habit spent archived count as missed.
-- The share of due days checked off is `done / (done + missed)`. When both are
-  0, nothing was due and there's no share to show.
-- `by` in the reply is `"week"` or `"month"`, whichever the periods are.
-- 400 if `by` isn't `week` or `month`.
-
-## Questions for Jesse
-
-The routes follow the assumption until these are answered.
-
-1. When does a day end? Assumed midnight where the user is. At 12:30 AM Tuesday
-   an every day habit counts for Tuesday, and a Monday habit can't be checked off
+1. When does a day end? At midnight where the user is. At 12:30 AM Tuesday an
+   every day habit counts for Tuesday, and a Monday habit can't be checked off
    any more.
-2. Can you check off a day that has passed, or one the habit isn't due? Assumed
-   no to both.
-3. What happens when you travel? Assumed the day follows the time zone of the
-   device you're on.
-4. When you edit a habit's days, when do the new ones start? Assumed today.
-5. Can HT-4 be accepted without the streak? Assumed yes, it comes with HT-5.
-6. What is the password rule? Assumed at least 8 characters and nothing else.
-7. Does a habit that isn't checked off yet today end its streak? Assumed not
-   until the day is over.
-8. How far back do the charts go? Assumed the last six weeks or six months.
-9. Does a week start on Sunday or Monday? Assumed Sunday, like the calendar.
+2. Can you check off a day that has passed, or one the habit isn't due? No to
+   both. Fixing a day you forgot can be its own story later if people ask for it.
+3. What happens when you travel? The day follows the time zone of the device
+   you're on.
+4. When you edit a habit's days, when do the new ones start? Today.
+5. Can HT-4 be accepted without the streak? No. The streak is built now, and our
+   stakeholders asked for it to be the first thing on the Today page, so HT-4
+   shows each habit's streak.
+6. What is the password rule? At least 8 characters and nothing else, for now.
+   NIST now asks for 15 when a password is the only way to log in, so we may
+   raise it before the app goes online.
+7. Does a habit that isn't checked off yet today end its streak? No, not until
+   the day is over.
+
+The smaller defaults are fine too: signing up logs you in, you stay logged in
+for 30 days without opening the app, a habit name is up to 60 characters and two
+habits can share one, and the Today and Habits pages list habits oldest first.
