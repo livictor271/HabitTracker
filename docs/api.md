@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-8, HT-10,
-HT-11 and HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-8, HT-10 to
+HT-12 and HT-16. We agree on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -20,6 +20,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
 | HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
 | HT-11       | `GET /api/progress`                                             | built  |
+| HT-12       | `category` on habits, `GET /api/categories`                     | built  |
 
 ## Rules for every route
 
@@ -126,17 +127,24 @@ own habits.
 `POST /api/habits`
 
 ```json
-{ "name": "Gym", "days": [1, 3] }
+{ "name": "Gym", "days": [1, 3], "category": "Fitness" }
 ```
 
 201
 
 ```json
-{ "habit": { "id": "h1", "name": "Gym", "days": [1, 3] } }
+{
+  "habit": {
+    "id": "h1",
+    "name": "Gym",
+    "days": [1, 3],
+    "category": "Fitness"
+  }
+}
 ```
 
 `name` is 1 to 60 characters after trimming. The every day option just sends all
-seven days.
+seven days. `category` is optional, see HT-12.
 
 ## HT-4 Today
 
@@ -148,8 +156,22 @@ day may have changed.
 {
   "date": "2026-11-30",
   "habits": [
-    { "id": "h1", "name": "Gym", "days": [1, 3], "done": false, "streak": 4 },
-    { "id": "h2", "name": "Read", "days": [1], "done": true, "streak": 1 }
+    {
+      "id": "h1",
+      "name": "Gym",
+      "days": [1, 3],
+      "category": "Fitness",
+      "done": false,
+      "streak": 4
+    },
+    {
+      "id": "h2",
+      "name": "Read",
+      "days": [1],
+      "category": null,
+      "done": true,
+      "streak": 1
+    }
   ]
 }
 ```
@@ -165,6 +187,7 @@ the `date` the page is showing. 200 with that habit and its new streak.
     "id": "h1",
     "name": "Gym",
     "days": [1, 3],
+    "category": "Fitness",
     "done": true,
     "streak": 5
   }
@@ -207,6 +230,7 @@ Each one says whether it's archived (HT-8) and has its streak (HT-5).
       "id": "h1",
       "name": "Gym",
       "days": [1, 3],
+      "category": "Fitness",
       "archived": false,
       "streak": 4
     }
@@ -214,15 +238,23 @@ Each one says whether it's archived (HT-8) and has its streak (HT-5).
 }
 ```
 
-`PUT /api/habits/:id` takes the same body as `POST /api/habits`. Send both
-fields. It returns 200 with the habit, in the same shape as adding one.
+`PUT /api/habits/:id` takes the same body as `POST /api/habits`. Send every
+field, since a missing `category` takes the habit out of its category. It
+returns 200 with the habit, in the same shape as adding one.
 
 ```json
-{ "habit": { "id": "h1", "name": "Run", "days": [2, 5] } }
+{
+  "habit": {
+    "id": "h1",
+    "name": "Run",
+    "days": [2, 5],
+    "category": "Fitness"
+  }
+}
 ```
 
-- 400 with `fields` if `name` or `days` breaks a rule. The rules and the
-  messages are the same as when adding.
+- 400 with `fields` if `name`, `days` or `category` breaks a rule. The rules and
+  the messages are the same as when adding.
 - 401 if you aren't logged in.
 - 404 if the habit isn't on your account.
 - The new days count from today, so the habit joins or leaves the Today list
@@ -241,6 +273,7 @@ No body, and `:date` is the `date` the page is showing, like when checking off.
     "id": "h1",
     "name": "Gym",
     "days": [1, 3],
+    "category": "Fitness",
     "done": false,
     "streak": 4
   }
@@ -264,6 +297,7 @@ Both return 200 with the habit as `GET /api/habits` lists it.
     "id": "h1",
     "name": "Gym",
     "days": [1, 3],
+    "category": "Fitness",
     "archived": true,
     "streak": 4
   }
@@ -287,6 +321,7 @@ by day. Leave out `month` for this month. 200 with the habit as
     "id": "h1",
     "name": "Gym",
     "days": [1, 3],
+    "category": "Fitness",
     "archived": false,
     "streak": 1
   },
@@ -333,6 +368,7 @@ aren't archived, oldest first:
       "id": "h1",
       "name": "Gym",
       "days": [1, 3],
+      "category": "Fitness",
       "done": 1,
       "missed": 0,
       "remaining": 1,
@@ -342,6 +378,7 @@ aren't archived, oldest first:
       "id": "h2",
       "name": "Read",
       "days": [0, 1, 2, 3, 4, 5, 6],
+      "category": null,
       "done": 2,
       "missed": 1,
       "remaining": 4,
@@ -363,6 +400,33 @@ aren't archived, oldest first:
 - `slipping` is true when the share checked off is lower than last week's, or
   last month's. A habit with nothing counted in either one isn't slipping.
 - 400 if `by` isn't `week` or `month`.
+
+## HT-12 Categories
+
+A habit can have a category. Adding and editing take `category` along with the
+name and days, and every habit the routes send back has one: a string, or `null`
+when the habit has none.
+
+- `category` is 1 to 30 characters after trimming. Leave it out, or send `null`
+  or `""`, for no category. Anything longer, or anything that isn't a string, is
+  a 400 with `fields.category`.
+- Capitals don't make a new category. If another of your habits is in "Health",
+  a habit sent with "health" goes in "Health" too. If no other habit has it, the
+  habit keeps the spelling it was sent with, so editing the only habit in a
+  category can change its capitals.
+- An edit replaces the category like the other fields, so leaving it out takes
+  the habit out of its category.
+
+`GET /api/categories` returns 200 with the categories your habits are in, each
+once, A to Z. Archived habits count, since they can be restored. A category is
+gone from the list once no habit has it.
+
+```json
+{ "categories": ["Fitness", "Health"] }
+```
+
+The add and edit pages suggest these under the Category box. The Habits page
+groups habits by category, A to Z, with "No category" last.
 
 ## Answers from Jesse
 
