@@ -5,6 +5,7 @@ import Badges from "./Badges.jsx";
 import { describeDays } from "./days.js";
 import { useStillHere } from "./formHooks.js";
 import styles from "./Habits.module.css";
+import Sharing from "./Sharing.jsx";
 
 export default function Habits() {
   const navigate = useNavigate();
@@ -147,6 +148,8 @@ export default function Habits() {
       <p className={styles.status} role="status">
         {status}
       </p>
+      {/* Nothing to share before the first habit. */}
+      {habits?.length > 0 && <Sharing />}
     </>
   );
 }

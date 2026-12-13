@@ -1,0 +1,57 @@
+.sharing {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+/* The Share button, only as wide as its text. */
+.sharing > button {
+  justify-self: start;
+}
+
+.heading,
+.hint,
+.error,
+.status {
+  margin: 0;
+}
+
+.heading {
+  font-size: 1.125rem;
+}
+
+.hint {
+  color: #555d65;
+}
+
+.error {
+  color: #a8241c;
+}
+
+.status {
+  color: #17652f;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+/* Like Edit and Archive above it, and as tall as the header's links, so it's
+   easy to tap. */
+.stop {
+  padding: 0.625rem 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* While sending. Not disabled, which would take keyboard focus off it. */
+.stop[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
