@@ -1,0 +1,114 @@
+.title {
+  margin-bottom: 0;
+}
+
+.date,
+.error,
+.empty {
+  margin: 0;
+}
+
+.date {
+  color: #555d65;
+}
+
+.error {
+  margin-top: 1rem;
+  color: #a8241c;
+}
+
+.empty {
+  margin-top: 1.5rem;
+}
+
+.list {
+  margin: 1rem 0 0;
+  padding: 0;
+  border-top: 1px solid #d4d7db;
+  list-style: none;
+}
+
+/* The whole row is the button, so it's easy to tap. */
+.habit {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid #d4d7db;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The same ring as the forms, with room so it doesn't touch the streak. */
+.habit:focus-visible {
+  outline: 2px solid #135298;
+  outline-offset: 2px;
+}
+
+/* While sending. Not disabled, which would take keyboard focus off it. */
+.habit[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* An empty ring until it's done, then filled with a check mark, so it doesn't
+   rely on color alone. */
+.check {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid #555d65;
+  border-radius: 50%;
+}
+
+.habit[aria-pressed="true"] .check {
+  border-color: #17652f;
+  background: #17652f;
+  color: #fff;
+}
+
+.check svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.name {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.streak {
+  flex-shrink: 0;
+  color: #555d65;
+}
+
+/* Under the habit whose check-off just earned a badge. */
+.badge {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #d4d7db;
+  background: #fff6dc;
+  color: #5c4500;
+  font-weight: 600;
+}
+
+/* For screen readers only. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
