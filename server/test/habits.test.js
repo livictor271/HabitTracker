@@ -50,7 +50,7 @@ describe("POST /api/habits", { skip }, () => {
 
     assert.equal(res.status, 201);
     assert.deepEqual(res.body, {
-      habit: { id: habit.id, name: "Gym", days: [1, 3] },
+      habit: { id: habit.id, name: "Gym", days: [1, 3], category: null },
     });
   });
 
