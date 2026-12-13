@@ -91,7 +91,7 @@ router.post("/password-reset", async (req, res) => {
     });
     // Not waited for. Brevo can take a second, and a slower answer would give
     // away that the email has an account.
-    req.app.locals.sendEmail(resetEmail(user.email, token)).catch((err) => {
+    sendLink(req.app.locals.sendEmail, user.email, token).catch((err) => {
       console.error(`Could not send a password reset email: ${err.message}`);
     });
   }
@@ -165,6 +165,17 @@ function liveLink(token) {
 
 function hashToken(token) {
   return createHash("sha256").update(token).digest("hex");
+}
+
+// A link whose email couldn't be sent is deleted. Nobody has it, so it
+// shouldn't count toward the links waiting for that account.
+async function sendLink(send, to, token) {
+  try {
+    await send(resetEmail(to, token));
+  } catch (err) {
+    await PasswordReset.deleteOne({ tokenHash: hashToken(token) });
+    throw err;
+  }
 }
 
 function resetEmail(to, token) {

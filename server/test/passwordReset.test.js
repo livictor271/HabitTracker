@@ -96,6 +96,19 @@ describe("resetting a forgotten password", { skip }, () => {
 
   const whoIs = async (call) => (await call("GET", "/api/me")).body.user;
 
+  const brevoDown = async () => {
+    throw new Error("Brevo answered 500");
+  };
+
+  // The page doesn't wait for the email, so a failed one is only logged a
+  // moment after the answer.
+  async function waitForLog(logged, count = 1) {
+    for (let waited = 0; logged.mock.callCount() < count; waited += 10) {
+      if (waited >= 2000) assert.fail(`Logged ${logged.mock.callCount()}`);
+      await wait(10);
+    }
+  }
+
   describe("asking for a link", () => {
     test("emails the account a link that works once, for an hour", async () => {
       const res = await ask();
@@ -177,19 +190,27 @@ describe("resetting a forgotten password", { skip }, () => {
 
     test("an email that fails to send doesn't change the answer", async (t) => {
       const logged = t.mock.method(console, "error", () => {});
-      send = async () => {
-        throw new Error("Brevo answered 500");
-      };
+      send = brevoDown;
       const res = await ask();
 
       assert.equal(res.status, 204);
-      for (let waited = 0; logged.mock.callCount() === 0; waited += 10) {
-        if (waited >= 2000) assert.fail("Nothing was logged");
-        await wait(10);
-      }
+      await waitForLog(logged);
       assert.deepEqual(logged.mock.calls[0].arguments, [
         "Could not send a password reset email: Brevo answered 500",
       ]);
+    });
+
+    test("a link whose email failed doesn't count toward the three", async (t) => {
+      const logged = t.mock.method(console, "error", () => {});
+      const working = send;
+      send = brevoDown;
+      for (let i = 0; i < 3; i++) await ask();
+      await waitForLog(logged, 3);
+
+      assert.equal(await PasswordReset.countDocuments(), 0);
+      send = working;
+      await ask();
+      assert.equal(sent.length, 1);
     });
   });
 
