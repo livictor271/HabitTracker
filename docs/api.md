@@ -1,7 +1,7 @@
 # API
 
-What the pages send and what the server sends back, for HT-1 to HT-14 and
-HT-16. We agree on it here before either side starts coding.
+What the pages send and what the server sends back, for HT-1 to HT-16. We agree
+on it here before either side starts coding.
 
 A proposed route is Victor's suggestion until whoever builds its page has checked
 it and marked it agreed. Use its example as fake data until it's built. A pull
@@ -24,14 +24,16 @@ request that adds a route or changes a shape updates this file too.
 | HT-12       | `category` on habits, `GET /api/categories`                     | built  |
 | HT-13       | `badges` on the habit list, `earned` when checking off          | built  |
 | HT-14       | `GET`, `PUT` and `DELETE /api/share`, `GET /api/shared/:token`  | built  |
+| HT-15       | `POST /api/password-reset`, `GET` and `POST` with `/:token`     | built  |
 
 ## Rules for every route
 
 - JSON in, JSON out. A 204 has no body.
 - Ids are strings called `id`. The ones below are shortened.
-- Signing up or logging in sets a session cookie. The browser sends it back by
-  itself, so pages don't store anything. It lasts until you log out or don't use
-  the app for 30 days.
+- Signing up, logging in or saving a new password sets a session cookie. The
+  browser sends it back by itself, so pages don't store anything. It lasts until
+  you log out, don't use the app for 30 days, or reset the password in another
+  browser.
 - Pages call routes with `api()` from `client/src/api.js`, for example
   `api("GET", "/api/today")`.
 
@@ -55,7 +57,7 @@ written for the user, so show them as they are.
 | ------ | --------------------------------------------------- |
 | 400    | Something is missing or invalid                     |
 | 401    | Not logged in, or the wrong email or password       |
-| 404    | No such route, habit on this account or shared link |
+| 404    | No such route, habit on this account or a dead link |
 | 409    | Email already taken, or the Today list is old       |
 | 500    | Our bug, or the database is down                    |
 | 502, 0 | The server isn't running                            |
@@ -569,6 +571,64 @@ returns 200 with this month of every habit that isn't archived, oldest first:
   other date.
 - 404 if no account is sharing with that token, which is what an old link gets
   once sharing is turned off.
+
+## HT-15 Reset a forgotten password
+
+"Forgot your password?" on the log in page opens `/forgot-password`, which asks
+for the email. The email it sends links to `/reset-password/` and a token, and
+that page asks for the new password. All three routes work without logging in.
+
+`POST /api/password-reset` asks for a link:
+
+```json
+{ "email": "sam@example.com" }
+```
+
+204 whether or not the email has an account, so nobody can use the page to find
+out who has one. When it has one, the server emails it the link.
+
+- The email is checked, trimmed and lower cased like at sign up, with the same
+  400 and `fields.email`.
+- The link works once, for an hour. Its token is 32 random characters, and the
+  server keeps only a hash of it.
+- If an account already has three links that still work, asking again sends
+  nothing, so the page can't be used to flood someone's inbox. The answer is
+  still 204.
+
+`GET /api/password-reset/:token` is the first thing the link's page asks, so a
+dead link says so before anyone types a password. 200 with the account's email:
+
+```json
+{ "email": "sam@example.com" }
+```
+
+`POST /api/password-reset/:token` saves the new password:
+
+```json
+{ "password": "battery staple" }
+```
+
+200 with the same `user` as logging in, and that browser is now logged in.
+
+- The password needs at least 8 characters, with the same 400 and
+  `fields.password` as sign up. The link still works after a 400.
+- The old password stops working, and every other browser logged in to the
+  account is logged out.
+- The link can't be used again, and neither can any other link the account was
+  sent.
+
+Both routes with a token answer 404 for a link that has expired, was used or
+never existed:
+
+```json
+{ "error": "This link has expired or was already used." }
+```
+
+The page shows that with a link to `/forgot-password` to ask for a new one.
+
+The emails go out through Brevo like the reminders (HT-9). Without a key, like
+on a laptop, the server prints each one in its terminal, so you can open the
+link from there.
 
 ## Answers from Jesse
 
