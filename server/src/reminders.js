@@ -1,4 +1,5 @@
 import { clock } from "./dates.js";
+import { appUrl, escapeHtml } from "./email.js";
 import CheckIn from "./models/CheckIn.js";
 import Habit from "./models/Habit.js";
 import User from "./models/User.js";
@@ -88,7 +89,8 @@ function isTimeFor(habit, date, time) {
 }
 
 // The email names the habit and links to the Today page, and to the habit's
-// edit page to turn the reminder off.
+// edit page to turn the reminder off. The name is the user's own text, so it
+// can't be allowed to add HTML to the email.
 function reminderEmail(habit, to) {
   const todayPage = `${appUrl()}/`;
   const editPage = `${appUrl()}/habits/${habit.id}/edit`;
@@ -107,18 +109,4 @@ function reminderEmail(habit, to) {
       `<p>To stop these emails, clear the reminder on <a href="${editPage}">the habit's edit page</a>.</p>`,
     ].join("\n"),
   };
-}
-
-// Where the app is, for the links: APP_URL if it's set, the address Render
-// gives the service, or the dev server on a laptop.
-function appUrl() {
-  const { APP_URL, RENDER_EXTERNAL_URL } = process.env;
-  const url = APP_URL || RENDER_EXTERNAL_URL || "http://localhost:5173";
-  return url.replace(/\/$/, "");
-}
-
-// A habit's name is the user's own text, so it can't be allowed to add HTML
-// to the email.
-function escapeHtml(text) {
-  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }

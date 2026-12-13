@@ -66,6 +66,12 @@ export default function LogIn({ onLogIn }) {
         </button>
       </form>
       <p>
+        {/* Takes the email along, so it doesn't have to be typed again. */}
+        <Link to="/forgot-password" state={{ email }}>
+          Forgot your password?
+        </Link>
+      </p>
+      <p>
         No account? <Link to="/signup">Sign up</Link>
       </p>
     </>

@@ -11,10 +11,12 @@ import { api } from "./api.js";
 import styles from "./App.module.css";
 import AddHabit from "./pages/AddHabit.jsx";
 import EditHabit from "./pages/EditHabit.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
 import HabitCalendar from "./pages/HabitCalendar.jsx";
 import Habits from "./pages/Habits.jsx";
 import LogIn from "./pages/LogIn.jsx";
 import Progress from "./pages/Progress.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import SharedHabits from "./pages/SharedHabits.jsx";
 import SignUp from "./pages/SignUp.jsx";
 import Today from "./pages/Today.jsx";
@@ -114,6 +116,12 @@ export default function App() {
           <Route path="/shared/:token" element={<SharedHabits />} />
           <Route path="/signup" element={<SignUp onLogIn={changeUser} />} />
           <Route path="/login" element={<LogIn onLogIn={changeUser} />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          {/* Opened from the email the forgot password page sends. */}
+          <Route
+            path="/reset-password/:token"
+            element={<ResetPassword onLogIn={changeUser} />}
+          />
           <Route path="*" element={<h1>Page not found</h1>} />
         </Routes>
       </main>

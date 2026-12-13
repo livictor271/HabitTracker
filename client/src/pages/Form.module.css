@@ -1,5 +1,6 @@
-/* Shared by the sign up, log in, add habit and edit habit forms. Plain colors:
-   the build breaks light-dark() on a page that doesn't declare a color-scheme. */
+/* Shared by the sign up, log in, password reset, add habit and edit habit
+   forms. Plain colors: the build breaks light-dark() on a page that doesn't
+   declare a color-scheme. */
 
 .form {
   display: grid;
@@ -45,6 +46,11 @@
 .success {
   overflow-wrap: anywhere;
   color: #17652f;
+}
+
+/* Says which account a form is for. An email can be one long word. */
+.account {
+  overflow-wrap: anywhere;
 }
 
 .button {

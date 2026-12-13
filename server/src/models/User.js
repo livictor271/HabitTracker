@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
     },
     passwordHash: { type: String, required: true },
+    // Goes up by one each time the password is reset. A session keeps the
+    // number it started with, so one from before a reset no longer counts as
+    // logged in.
+    passwordVersion: { type: Number, default: 0 },
     // In the link to the user's habits while they're shared. Gone, not null,
     // when they aren't: the index only skips users without one.
     shareToken: { type: String, unique: true, sparse: true },
