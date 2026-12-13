@@ -59,7 +59,7 @@ app.listen(PORT, (err) => {
   );
   if (!BREVO_API_KEY) {
     console.log(
-      "No BREVO_API_KEY, so reminder emails are printed here instead of sent.",
+      "No BREVO_API_KEY, so emails are printed here instead of sent.",
     );
   }
   startReminders(sendEmail);

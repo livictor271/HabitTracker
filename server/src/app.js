@@ -1,6 +1,7 @@
 import path from "node:path";
 import express from "express";
 import session from "express-session";
+import { sendEmail } from "./email.js";
 import { errorHandler, notFound } from "./errors.js";
 import auth from "./routes/auth.js";
 import categories from "./routes/categories.js";
@@ -15,8 +16,16 @@ import { requireLogin, SESSION_COOKIE } from "./session.js";
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 const clientBuild = path.join(import.meta.dirname, "../../client/dist");
 
-export function createApp({ sessionSecret, sessionStore }) {
+// The tests pass their own send, which keeps the emails instead of sending
+// them.
+export function createApp({
+  sessionSecret,
+  sessionStore,
+  sendEmail: send = sendEmail,
+}) {
   const app = express();
+  // For the routes that send email, as req.app.locals.sendEmail.
+  app.locals.sendEmail = send;
 
   // Hosts put one proxy in front of the app. Without this, "auto" below can't
   // tell that the visitor is on HTTPS.
