@@ -16,6 +16,7 @@
 .name,
 .days,
 .streak,
+.reminder,
 .category,
 .hint,
 .error {
@@ -34,6 +35,7 @@
 
 .days,
 .streak,
+.reminder,
 .category,
 .hint {
   color: #555d65;

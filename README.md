@@ -7,11 +7,12 @@ the app keeps track of your streak.
 React on the front end, Node and Express for the API, MongoDB for the database.
 
 So far you can make an account, log in and out, add a habit, every day or on the
-days you pick, edit or archive your habits, put them in categories, see each
-one's streak and badges, a calendar of its past days and how it's going this
-week or month, and share them with a friend through a link (HT-1 to HT-3, HT-16,
-HT-5, HT-6, HT-8, HT-10 to HT-14). The API for the Today page (HT-4) and for
-undoing a check-off (HT-7) is built too, but the page itself is still empty.
+days you pick, edit or archive your habits, put them in categories, get an email
+reminder when one isn't checked off by a set time, see each one's streak and
+badges, a calendar of its past days and how it's going this week or month, and
+share them with a friend through a link (HT-1 to HT-3, HT-16, HT-5, HT-6, HT-8
+to HT-14). The API for the Today page (HT-4) and for undoing a check-off (HT-7)
+is built too, but the page itself is still empty.
 
 ## Running it
 
@@ -37,6 +38,9 @@ If you only work on pages you can skip the database. The server stops with a
 message and the pages still load, but calls to the API fail. Once the database is
 up, run `npm run dev` again.
 
+Reminder emails aren't sent from a laptop. The server prints each one in the
+terminal instead, so you can see what would have gone out.
+
 | Command          | What it does                                                 |
 | ---------------- | ------------------------------------------------------------ |
 | `npm run dev`    | API on 3000 and pages on 5173, both update when you save     |
@@ -55,6 +59,8 @@ up, run `npm run dev` again.
 - `server/src/app.js` puts the Express app together, and `server/src/index.js`
   connects to the database and starts it.
 - `server/src/routes` has the API routes and `server/src/models` what we store.
+- `server/src/reminders.js` looks for reminder emails to send every minute, and
+  `server/src/email.js` sends them.
 - `docs/api.md` says what each route takes and returns.
 
 ## Who does what

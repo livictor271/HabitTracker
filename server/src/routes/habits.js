@@ -1,7 +1,13 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { spellCategory } from "../categories.js";
-import { isMonth, shiftMonth, today, weekday } from "../dates.js";
+import {
+  isMonth,
+  knownTimeZone,
+  shiftMonth,
+  today,
+  weekday,
+} from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
 import {
@@ -34,7 +40,7 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
-  const { fields, name, days, category } = readHabit(req.body);
+  const { fields, name, days, category, reminder } = readHabit(req.body);
   if (fields) {
     return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
@@ -45,12 +51,13 @@ router.post("/", async (req, res) => {
     name,
     days,
     category: await spellCategory(category, userId),
+    ...reminderFields(reminder, req.get("Time-Zone")),
   });
   res.status(201).json({ habit });
 });
 
 router.put("/:id", async (req, res) => {
-  const { fields, name, days, category } = readHabit(req.body);
+  const { fields, name, days, category, reminder } = readHabit(req.body);
   if (fields) {
     return res.status(400).json({ error: "Some fields need fixing.", fields });
   }
@@ -66,6 +73,7 @@ router.put("/:id", async (req, res) => {
       name,
       days,
       category: await spellCategory(category, req.session.userId, habit._id),
+      ...reminderFields(reminder, req.get("Time-Zone"), habit),
     },
   };
   if (keepsOldDays(habit, days, date)) {
@@ -209,11 +217,28 @@ function ownHabit(req) {
   return { _id, userId: req.session.userId };
 }
 
-// The name, days and category in a request body, for adding a habit and for
-// editing one. When they can't be used, the messages come back instead, by
-// field.
+// What to save for a habit's reminder. It goes by the time zone of the device
+// that set it. Saving the same time from the same zone keeps when it was set,
+// so an edit to the name doesn't change which days it starts on.
+function reminderFields(reminder, timeZone, habit = null) {
+  if (reminder === null) {
+    return { reminder: null, reminderTimeZone: null, reminderSetAt: null };
+  }
+  const zone = knownTimeZone(timeZone);
+  const unchanged =
+    habit?.reminder === reminder && habit.reminderTimeZone === zone;
+  return {
+    reminder,
+    reminderTimeZone: zone,
+    reminderSetAt: unchanged ? habit.reminderSetAt : new Date(),
+  };
+}
+
+// The name, days, category and reminder in a request body, for adding a habit
+// and for editing one. When they can't be used, the messages come back
+// instead, by field.
 function readHabit(body) {
-  const { name, days, category = null } = body ?? {};
+  const { name, days, category = null, reminder = null } = body ?? {};
 
   const fields = {};
   if (typeof name !== "string" || name.trim() === "") {
@@ -231,6 +256,9 @@ function readHabit(body) {
   } else if (category?.trim().length > MAX_CATEGORY_LENGTH) {
     fields.category = `Use at most ${MAX_CATEGORY_LENGTH} characters.`;
   }
+  if (reminder !== null && reminder !== "" && !isTime(reminder)) {
+    fields.reminder = "A reminder time looks like 07:30.";
+  }
   if (Object.keys(fields).length > 0) return { fields };
 
   return {
@@ -238,11 +266,18 @@ function readHabit(body) {
     days: [...new Set(days)].sort(),
     // Left out, null and blank all mean no category.
     category: category?.trim() || null,
+    // The same for the reminder.
+    reminder: reminder || null,
   };
 }
 
 function isDay(value) {
   return Number.isInteger(value) && value >= 0 && value <= 6;
+}
+
+// A time of day like 07:30, the way a time input sends it.
+function isTime(value) {
+  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 export default router;

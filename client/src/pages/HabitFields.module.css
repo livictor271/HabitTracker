@@ -28,3 +28,33 @@
 .everyDay {
   width: fit-content;
 }
+
+/* The time with its Clear button beside it. */
+.reminder {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Only as wide as a time. Two classes, to win over the input's full width. */
+.reminder .time {
+  width: auto;
+}
+
+/* Like the Edit and Archive buttons on the Habits page, and as tall as the
+   input, so it's easy to tap. */
+.clear {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* While sending. Not disabled, which would take keyboard focus off it. */
+.clear[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.6;
+}

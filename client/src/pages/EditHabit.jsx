@@ -11,6 +11,8 @@ export default function EditHabit() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [days, setDays] = useState([]);
+  // Like "07:30", or "" for none.
+  const [reminder, setReminder] = useState("");
   // The form shows once the habit has loaded. If it can't, loadError says why.
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
@@ -37,6 +39,7 @@ export default function EditHabit() {
         setName(habit.name);
         setCategory(habit.category ?? "");
         setDays(habit.days);
+        setReminder(habit.reminder ?? "");
         setLoaded(true);
       },
       (err) => {
@@ -65,12 +68,14 @@ export default function EditHabit() {
         name,
         days,
         category,
+        reminder,
       });
       // As the server keeps it: the name trimmed, the days in order, and the
       // category spelled the way the user's other habits have it.
       setName(habit.name);
       setCategory(habit.category ?? "");
       setDays(habit.days);
+      setReminder(habit.reminder ?? "");
       setSaved(habit.name);
     } catch (err) {
       if (err.status === 401) {
@@ -103,6 +108,7 @@ export default function EditHabit() {
             name={name}
             category={category}
             days={days}
+            reminder={reminder}
             fields={fields}
             sending={sending}
             onNameChange={(next) => {
@@ -118,6 +124,11 @@ export default function EditHabit() {
             onDaysChange={(next) => {
               setDays(next);
               setFields(without("days"));
+              setSaved(null);
+            }}
+            onReminderChange={(next) => {
+              setReminder(next);
+              setFields(without("reminder"));
               setSaved(null);
             }}
           />

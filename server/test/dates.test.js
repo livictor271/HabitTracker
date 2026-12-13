@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addDays,
+  clock,
   datesIn,
   isMonth,
+  knownTimeZone,
   shiftMonth,
   today,
   weekday,
@@ -62,6 +64,37 @@ for (const zone of notZones) {
     assert.equal(today(zone, at("2026-12-01T20:00:00Z")), "2026-12-01");
   });
 }
+
+test("a time zone we don't know comes back as UTC", () => {
+  assert.equal(knownTimeZone(newYork), newYork);
+  for (const zone of notZones) assert.equal(knownTimeZone(zone), "UTC");
+});
+
+test("the time of day depends on where the user is too", () => {
+  // 11:30 PM on Monday 30 November in New York.
+  const now = at("2026-12-01T04:30:00Z");
+
+  assert.deepEqual(clock(newYork, now), { date: "2026-11-30", time: "23:30" });
+  assert.deepEqual(clock("America/Los_Angeles", now), {
+    date: "2026-11-30",
+    time: "20:30",
+  });
+  assert.deepEqual(clock("Asia/Kolkata", now), {
+    date: "2026-12-01",
+    time: "10:00",
+  });
+  assert.deepEqual(clock("Mars/Olympus", now), {
+    date: "2026-12-01",
+    time: "04:30",
+  });
+});
+
+test("the time of day runs from 00:00 to 23:59, without the seconds", () => {
+  assert.equal(clock(newYork, at("2026-12-01T05:00:00Z")).time, "00:00");
+  assert.equal(clock(newYork, at("2026-12-01T12:29:59Z")).time, "07:29");
+  assert.equal(clock(newYork, at("2026-12-01T12:30:00Z")).time, "07:30");
+  assert.equal(clock(newYork, at("2026-12-02T04:59:59Z")).time, "23:59");
+});
 
 test("weekdays are numbered like a habit's days, 0 for Sunday", () => {
   assert.equal(weekday("2026-11-29"), 0);

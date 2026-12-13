@@ -1,13 +1,28 @@
 import MongoStore from "connect-mongo";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
+import { sendEmail } from "./email.js";
+import { startReminders } from "./reminders.js";
 
-const { MONGODB_URI, SESSION_SECRET, PORT = 3000 } = process.env;
+const {
+  MONGODB_URI,
+  SESSION_SECRET,
+  BREVO_API_KEY,
+  EMAIL_FROM,
+  PORT = 3000,
+} = process.env;
 const ONE_HOUR = 60 * 60;
 
 if (!MONGODB_URI || !SESSION_SECRET) {
   console.error(
     "MONGODB_URI and SESSION_SECRET both have to be set in server/.env. See server/.env.example.",
+  );
+  process.exit(1);
+}
+// Brevo turns down every email without a sender.
+if (BREVO_API_KEY && !EMAIL_FROM) {
+  console.error(
+    "EMAIL_FROM has to be set along with BREVO_API_KEY. See server/.env.example.",
   );
   process.exit(1);
 }
@@ -42,4 +57,10 @@ app.listen(PORT, (err) => {
   console.log(
     `API running on http://localhost:${PORT}, database ${mongoose.connection.name}`,
   );
+  if (!BREVO_API_KEY) {
+    console.log(
+      "No BREVO_API_KEY, so reminder emails are printed here instead of sent.",
+    );
+  }
+  startReminders(sendEmail);
 });
