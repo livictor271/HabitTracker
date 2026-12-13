@@ -1,25 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { DAYS } from "./days.js";
 import form from "./Form.module.css";
 import styles from "./HabitFields.module.css";
 
-// The name, category and days inputs, for adding a habit and for editing one.
-// The page keeps the values and the server's messages (fields), and hears
-// every change.
+// The name, category, days and reminder inputs, for adding a habit and for
+// editing one. The page keeps the values and the server's messages (fields),
+// and hears every change.
 export default function HabitFields({
   name,
   category,
   days,
+  reminder,
   fields,
   sending,
   nameRef,
   onNameChange,
   onCategoryChange,
   onDaysChange,
+  onReminderChange,
 }) {
   const categories = useCategories(sending);
   const everyDay = days.length === DAYS.length;
+  const reminderRef = useRef(null);
 
   function toggleDay(day, checked) {
     onDaysChange(
@@ -29,6 +32,14 @@ export default function HabitFields({
 
   function toggleEveryDay(checked) {
     onDaysChange(checked ? DAYS.map((label, day) => day) : []);
+  }
+
+  // Most browsers have no easy way to empty a time input. The button goes
+  // once it's empty, so focus goes back to the input.
+  function clearReminder() {
+    if (sending) return;
+    onReminderChange("");
+    reminderRef.current.focus();
   }
 
   return (
@@ -118,6 +129,44 @@ export default function HabitFields({
           </p>
         )}
       </fieldset>
+      <div className={form.field}>
+        <label htmlFor="reminder">Reminder (optional)</label>
+        <div className={styles.reminder}>
+          <input
+            className={`${form.input} ${styles.time}`}
+            id="reminder"
+            type="time"
+            readOnly={sending}
+            value={reminder}
+            onChange={(event) => onReminderChange(event.target.value)}
+            aria-invalid={Boolean(fields.reminder)}
+            aria-describedby={
+              fields.reminder ? "reminder-hint reminder-error" : "reminder-hint"
+            }
+            ref={reminderRef}
+          />
+          {reminder && (
+            <button
+              className={styles.clear}
+              type="button"
+              aria-label="Clear reminder"
+              aria-disabled={sending}
+              onClick={clearReminder}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <p className={form.hint} id="reminder-hint">
+          You get an email at this time on the days it's due, if it isn't
+          checked off by then. It goes by this device's time zone.
+        </p>
+        {fields.reminder && (
+          <p className={form.error} id="reminder-error">
+            {fields.reminder}
+          </p>
+        )}
+      </div>
     </>
   );
 }

@@ -10,6 +10,8 @@ export default function AddHabit() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [days, setDays] = useState([]);
+  // Like "07:30", or "" for none.
+  const [reminder, setReminder] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   // The server's message for each input, until that input changes.
@@ -34,10 +36,12 @@ export default function AddHabit() {
         name,
         days,
         category,
+        reminder,
       });
       setName("");
       setCategory("");
       setDays([]);
+      setReminder("");
       setAdded(habit.name);
       // Ready for the next one.
       nameRef.current?.focus();
@@ -66,6 +70,7 @@ export default function AddHabit() {
           name={name}
           category={category}
           days={days}
+          reminder={reminder}
           fields={fields}
           sending={sending}
           nameRef={nameRef}
@@ -80,6 +85,10 @@ export default function AddHabit() {
           onDaysChange={(next) => {
             setDays(next);
             setFields(without("days"));
+          }}
+          onReminderChange={(next) => {
+            setReminder(next);
+            setFields(without("reminder"));
           }}
         />
         {formError && (

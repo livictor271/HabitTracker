@@ -171,6 +171,12 @@ function Details({ habit }) {
       {!habit.archived && (
         <p className={styles.streak}>Streak: {habit.streak}</p>
       )}
+      {/* Nor for reminders, which wait until the habit is restored. */}
+      {!habit.archived && habit.reminder && (
+        <p className={styles.reminder}>
+          Reminder: {formatTime(habit.reminder)}
+        </p>
+      )}
       {/* Archived habits aren't grouped, so this says where one goes back to. */}
       {habit.archived && habit.category && (
         <p className={styles.category}>Category: {habit.category}</p>
@@ -178,6 +184,16 @@ function Details({ habit }) {
       {/* Archived habits too, since a badge stays once it's earned. */}
       <Badges badges={habit.badges} />
     </div>
+  );
+}
+
+// A reminder like "07:30" the way the device writes times, like "7:30 AM". Made
+// and written in UTC, so the device's time zone can't shift it. Any date works.
+function formatTime(time) {
+  const [hours, minutes] = time.split(":").map(Number);
+  return new Date(Date.UTC(2026, 0, 1, hours, minutes)).toLocaleTimeString(
+    undefined,
+    { hour: "numeric", minute: "2-digit", timeZone: "UTC" },
   );
 }
 
