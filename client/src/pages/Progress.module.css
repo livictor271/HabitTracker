@@ -1,0 +1,97 @@
+.views {
+  display: flex;
+  gap: 1.25rem;
+}
+
+/* Like the calendar's buttons, and as tall as the header's links, so they're
+   easy to tap. */
+.view {
+  padding: 0.625rem 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The view that's showing. */
+.view[aria-pressed="true"] {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: default;
+}
+
+.period,
+.error,
+.name,
+.numbers p {
+  margin: 0;
+}
+
+.period,
+.hint,
+.numbers {
+  color: #555d65;
+}
+
+.error {
+  color: #a8241c;
+}
+
+.list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #d4d7db;
+}
+
+/* The name, with the numbers at the other end. After a long name they go under
+   it, still at the end. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+/* The name opens the habit's calendar. */
+.name a {
+  color: inherit;
+}
+
+.numbers {
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.slipping {
+  color: #a8241c;
+  font-weight: 600;
+}
+
+/* The whole track is 100%. */
+.track {
+  height: 0.5rem;
+  margin-top: 0.375rem;
+  background: #e1e4e8;
+}
+
+.bar {
+  height: 100%;
+  background: #17652f;
+}
+
+.hint {
+  margin: 1rem 0 0;
+}

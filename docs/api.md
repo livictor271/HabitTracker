@@ -19,7 +19,7 @@ request that adds a route or changes a shape updates this file too.
 | HT-7        | `DELETE /api/habits/:id/checkins/:date`                         | built  |
 | HT-8        | `PUT /api/habits/:id/archive`, `DELETE /api/habits/:id/archive` | built  |
 | HT-10       | `GET /api/habits/:id/calendar`                                  | built  |
-| HT-11       | `GET /api/charts`                                               | built  |
+| HT-11       | `GET /api/progress`                                             | built  |
 
 ## Rules for every route
 
@@ -316,6 +316,53 @@ by day. Leave out `month` for this month. 200 with the habit as
 - `today` is the user's date, so the page can mark it.
 - 400 if `month` isn't like 2026-11.
 - 404 if the habit isn't on your account.
+
+## HT-11 Progress
+
+`GET /api/progress?by=week` returns how each habit is going this week, and
+`?by=month` this month. Leave out `by` for the week. 200 with the habits that
+aren't archived, oldest first:
+
+```json
+{
+  "by": "week",
+  "start": "2026-11-29",
+  "end": "2026-12-05",
+  "habits": [
+    {
+      "id": "h1",
+      "name": "Gym",
+      "days": [1, 3],
+      "done": 1,
+      "missed": 0,
+      "remaining": 1,
+      "slipping": false
+    },
+    {
+      "id": "h2",
+      "name": "Read",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "done": 2,
+      "missed": 1,
+      "remaining": 4,
+      "slipping": true
+    }
+  ]
+}
+```
+
+- A week runs from Sunday to Saturday, like a row of the calendar. `start` and
+  `end` are the first and last day of the week or month, and `by` says which.
+- `done` and `missed` count the days the habit's calendar (HT-10) shows as done
+  and as missed. So today counts once it's checked off, nothing counts before
+  the habit was added, and the due days a habit spent archived count as missed.
+- The page shows `done` out of `done + missed`, like "2 of 3 days, 67%".
+- `remaining` is how many due days are still to come, today included until it's
+  checked off. When `done` and `missed` are both 0, the page says "Nothing yet"
+  if `remaining` is more than 0, and "Not due" if it's 0 too.
+- `slipping` is true when the share checked off is lower than last week's, or
+  last month's. A habit with nothing counted in either one isn't slipping.
+- 400 if `by` isn't `week` or `month`.
 
 ## Answers from Jesse
 

@@ -32,10 +32,10 @@ export function countStreak(habit, checkedOff, date) {
   return streak;
 }
 
-// How a day went, for the calendar and the charts. A check-off counts even on a
-// day the habit is no longer due on, since it was done. Days before the habit was
-// added and after today (date) have nothing to show, and neither does today for
-// an archived habit, which isn't on the Today list.
+// How a day went, for the calendar and the Progress page. A check-off counts even
+// on a day the habit is no longer due on, since it was done. Days before the habit
+// was added and after today (date) have nothing to show, and neither does today
+// for an archived habit, which isn't on the Today list.
 export function dayStatus(habit, checkedOff, day, { date, added }) {
   if (day < added || day > date) return null;
   if (checkedOff.has(day)) return "done";
@@ -46,7 +46,7 @@ export function dayStatus(habit, checkedOff, day, { date, added }) {
 
 // Whether the habit was due on a date. An edit changes its days from the day
 // it's made, so an earlier date goes by the days the habit had then.
-function isDue(habit, date) {
+export function isDue(habit, date) {
   const before = habit.pastDays.find((past) => date < past.until);
   return (before ?? habit).days.includes(weekday(date));
 }
