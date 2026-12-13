@@ -25,22 +25,22 @@ export function countStreak(habit, checkedOff, date) {
 
   let streak = 0;
   for (let day = date; day >= first; day = dayBefore(day)) {
-    if (!daysOn(habit, day).includes(weekday(day))) continue;
+    if (!isDue(habit, day)) continue;
     if (checkedOff.has(day)) streak += 1;
     else if (day !== date) break;
   }
   return streak;
 }
 
+// Whether the habit was due on a date. An edit changes its days from the day
+// it's made, so an earlier date goes by the days the habit had then.
+export function isDue(habit, date) {
+  const before = habit.pastDays.find((past) => date < past.until);
+  return (before ?? habit).days.includes(weekday(date));
+}
+
 // One habit's streak, for the routes that send back a single habit.
 export async function streakOf(habit, date) {
   const checkedOff = await checkOffDates([habit]);
   return countStreak(habit, checkedOff.get(habit.id), date);
-}
-
-// The habit's days as they were on a date. An edit changes them from the day
-// it's made, so an earlier date goes by the days the habit had then.
-function daysOn(habit, date) {
-  const before = habit.pastDays.find((past) => date < past.until);
-  return before ? before.days : habit.days;
 }

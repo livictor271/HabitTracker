@@ -1,9 +1,9 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { today, weekday } from "../dates.js";
+import { datesIn, isMonth, shiftMonth, today, weekday } from "../dates.js";
 import CheckIn from "../models/CheckIn.js";
 import Habit, { oldestFirst } from "../models/Habit.js";
-import { checkOffDates, countStreak, streakOf } from "../streaks.js";
+import { checkOffDates, countStreak, isDue, streakOf } from "../streaks.js";
 
 const MAX_NAME_LENGTH = 60;
 const DUPLICATE_KEY = 11000;
@@ -85,6 +85,36 @@ router.delete("/:id/checkins/:date", onTodayList, async (req, res) => {
   res.json({ habit: { ...habit.toJSON(), done: false, streak } });
 });
 
+// One month of the habit, day by day. Without a month, it's this one.
+router.get("/:id/calendar", async (req, res) => {
+  const timeZone = req.get("Time-Zone");
+  const date = today(timeZone);
+  const thisMonth = date.slice(0, 7);
+  const { month = thisMonth } = req.query;
+  if (!isMonth(month)) {
+    return res.status(400).json({ error: "A month looks like 2026-11." });
+  }
+
+  const habit = await Habit.findOne(ownHabit(req));
+  if (!habit) return res.status(404).json(NOT_YOURS);
+  const checkedOff = (await checkOffDates([habit])).get(habit.id);
+  // The day it was added, where the user is.
+  const added = today(timeZone, habit.createdAt);
+
+  res.json({
+    habit: listed(habit, countStreak(habit, checkedOff, date)),
+    month,
+    today: date,
+    // Nothing to show before the month the habit was added, or after this one.
+    previous: month > added.slice(0, 7) ? shiftMonth(month, -1) : null,
+    next: month < thisMonth ? shiftMonth(month, 1) : null,
+    days: datesIn(month).map((day) => ({
+      date: day,
+      status: dayStatus(habit, checkedOff, day, { date, added }),
+    })),
+  });
+});
+
 // Checking off and undoing only work on the Today list the page is showing.
 // Leaves the habit in res.locals.habit.
 async function onTodayList(req, res, next) {
@@ -125,6 +155,18 @@ function setArchived(archived) {
 // A habit as the habit list shows it: whether it's archived, and its streak.
 function listed(habit, streak) {
   return { ...habit.toJSON(), archived: habit.archived, streak };
+}
+
+// How a day went, for the calendar. A check-off counts even on a day the habit
+// is no longer due on, since it was done. Days before the habit was added and
+// after today (date) have nothing to show, and neither does today for an
+// archived habit, which isn't on the Today list.
+function dayStatus(habit, checkedOff, day, { date, added }) {
+  if (day < added || day > date) return null;
+  if (checkedOff.has(day)) return "done";
+  if (!isDue(habit, day)) return "rest";
+  if (day < date) return "missed";
+  return habit.archived ? null : "due";
 }
 
 // Whether an edit has to keep the habit's old days for the dates before today:
