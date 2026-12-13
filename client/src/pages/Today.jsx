@@ -14,7 +14,8 @@ export default function Today() {
   const [busy, setBusy] = useState([]);
   // Read out after each tap.
   const [status, setStatus] = useState("");
-  // The badge the last tap earned, like { id: "h1", size: 7 }.
+  // The badge the last tap earned and the day it was for, like
+  // { id: "h1", size: 7, date: "2026-12-13" }.
   const [badge, setBadge] = useState(null);
   // Counts loads and taps, so a list asked for before a tap can't undo it.
   const latest = useRef(0);
@@ -29,6 +30,14 @@ export default function Today() {
         if (asked !== latest.current || !stillHere.current) return;
         setToday(data);
         setError(notice);
+        // The message goes once its check-off is undone somewhere else, or
+        // the day changes.
+        setBadge((shown) =>
+          shown?.date === data.date &&
+          data.habits.some((habit) => habit.id === shown.id && habit.done)
+            ? shown
+            : null,
+        );
       } catch (err) {
         if (!stillHere.current) return;
         if (err.status === 401) navigate("/login");
@@ -78,7 +87,7 @@ export default function Today() {
       const action = done ? "Checked off" : "Unchecked";
       let said = `${action} ${habit.name}. Streak: ${streak}`;
       if (earned) {
-        setBadge({ id: habit.id, size: earned });
+        setBadge({ id: habit.id, size: earned, date: today.date });
         said += `. ${habit.name} reached a ${earned} day streak`;
       }
       setStatus(said);
