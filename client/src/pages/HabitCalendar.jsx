@@ -2,17 +2,9 @@ import { useEffect, useId, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../api.js";
 import Badges from "./Badges.jsx";
-import { DAYS, describeDays } from "./days.js";
+import { describeDays } from "./days.js";
 import styles from "./HabitCalendar.module.css";
-
-// What each day's mark means. Read out after the day's number, and the marked
-// ones are listed in the key.
-const STATUSES = {
-  done: "Done",
-  missed: "Missed",
-  due: "Due today",
-  rest: "Not due",
-};
+import { CalendarKey, MonthCalendar } from "./MonthCalendar.jsx";
 
 export default function HabitCalendar() {
   const { id } = useParams();
@@ -107,70 +99,17 @@ export default function HabitCalendar() {
           Next
         </button>
       </div>
-      <table className={styles.calendar} aria-labelledby={headingId}>
-        <thead>
-          <tr>
-            {DAYS.map((day) => (
-              <th key={day} scope="col">
-                {day}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks(days).map((week) => (
-            <tr key={week.find(Boolean).date}>
-              {week.map((day, i) =>
-                day ? (
-                  <td
-                    key={day.date}
-                    className={day.status ? styles[day.status] : styles.none}
-                    aria-current={
-                      day.date === calendar.today ? "date" : undefined
-                    }
-                  >
-                    <span className={styles.date}>
-                      {Number(day.date.slice(8))}
-                    </span>
-                    {day.status && (
-                      <span className={styles.hidden}>
-                        , {STATUSES[day.status]}
-                      </span>
-                    )}
-                  </td>
-                ) : (
-                  <td key={i} />
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <MonthCalendar
+        days={days}
+        today={calendar.today}
+        labelledBy={headingId}
+      />
       {/* Read out when the month changes, with its name first. */}
       <p className={styles.summary} role="status">
         <span className={styles.hidden}>{monthName}: </span>
         {count("done")} done, {count("missed")} missed
       </p>
-      <ul className={styles.key}>
-        {["done", "missed", "due"].map((status) => (
-          <li className={styles[status]} key={status}>
-            <span className={styles.date} />
-            {STATUSES[status]}
-          </li>
-        ))}
-      </ul>
+      <CalendarKey />
     </>
   );
-}
-
-// The days in rows of seven from Sunday, with empty cells before the 1st and
-// after the last day.
-function weeks(days) {
-  const cells = Array(new Date(`${days[0].date}T12:00`).getDay()).fill(null);
-  cells.push(...days);
-  while (cells.length % 7 > 0) cells.push(null);
-
-  const rows = [];
-  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
-  return rows;
 }
