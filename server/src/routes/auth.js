@@ -91,8 +91,8 @@ router.post("/password-reset", async (req, res) => {
     });
     // Not waited for. Brevo can take a second, and a slower answer would give
     // away that the email has an account.
-    req.app.locals.sendEmail(resetEmail(user.email, token)).catch((err) => {
-      console.error(`Could not send a password reset email: ${err.message}`);
+    sendLink(req.app.locals.sendEmail, user.email, token).catch((err) => {
+      console.error(`Could not delete a password reset link: ${err.message}`);
     });
   }
   res.status(204).end();
@@ -165,6 +165,21 @@ function liveLink(token) {
 
 function hashToken(token) {
   return createHash("sha256").update(token).digest("hex");
+}
+
+// Emails a new link. If Brevo turns the email down (a 4xx answer), nobody has
+// the link, so it's deleted and doesn't count toward the account's waiting
+// links. After a timeout or a 5xx it stays, as the email may have gone out.
+async function sendLink(send, to, token) {
+  try {
+    await send(resetEmail(to, token));
+  } catch (err) {
+    console.error(`Could not send a password reset email: ${err.message}`);
+    const turnedDown = err.status >= 400 && err.status < 500;
+    if (turnedDown) {
+      await PasswordReset.deleteOne({ tokenHash: hashToken(token) });
+    }
+  }
 }
 
 function resetEmail(to, token) {

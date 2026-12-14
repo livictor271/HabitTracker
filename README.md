@@ -6,9 +6,9 @@ the app keeps track of your streak.
 
 React on the front end, Node and Express for the API, MongoDB for the database.
 
-So far you can make an account, log in and out, reset a forgotten password, add
-a habit, every day or on the days you pick, check off what's due today and undo
-a check-off, edit or archive your habits, put them in categories, get an email
+You can make an account, log in and out, reset a forgotten password, add a
+habit, every day or on the days you pick, check off what's due today and undo a
+check-off, edit or archive your habits, put them in categories, get an email
 reminder when one isn't checked off by a set time, see each one's streak and
 badges, a calendar of its past days and how it's going this week or month, and
 share them with a friend through a link (HT-1 to HT-16).
@@ -52,7 +52,7 @@ open a reset link from there.
 
 ## Where things are
 
-- `client/src/pages` has one file per page, and the pieces the forms share.
+- `client/src/pages` has one file per page, and the pieces they're built from.
 - `client/src/App.jsx` has the routes and the navigation.
 - `client/src/api.js` is how pages call the API.
 - `client/src/index.css` has the few styles every page shares.
@@ -68,9 +68,10 @@ open a reset link from there.
 Jesse Rodriguez is Product Owner and Newman Corriette is Scrum Master. Victor Li,
 Sofia Martinez and Ahmed Tajwar are the developers.
 
-Victor does the API, the habit list and the edit page. Sofia has `SignUp.jsx`,
-`LogIn.jsx`, `AddHabit.jsx` and the header, and Ahmed has `Today.jsx`. The rest
-of the backlog gets owners as we go, and Newman keeps track of who has what.
+Sofia built the sign up, log in and add habit pages, the header and the every
+day option, and Ahmed built the Today page. Victor built the API and the rest
+of the pages: the habit list, the edit page, the calendar, Progress, sharing
+and password reset.
 
 ## Making a change
 
@@ -78,7 +79,7 @@ of the backlog gets owners as we go, and Newman keeps track of who has what.
 2. If it needs the API, check `docs/api.md` first. Agree on changes there before
    either side codes.
 3. Run `npm run lint` and `npm test`, then open a pull request. Keep it small.
-4. Another developer reviews it and it gets merged.
+4. Someone else on the team approves it and it gets merged.
 5. The story is done once Jesse has checked it against its acceptance criteria.
 
 A few things that keep us out of each other's way:
